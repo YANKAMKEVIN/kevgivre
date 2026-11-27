@@ -4,7 +4,7 @@ import { ENEMIES } from '../sim/enemies';
 import type { Game } from '../sim/game';
 import type { Interaction } from '../sim/interact';
 import type { ZoneId } from '../world/types';
-import { button, h } from './dom';
+import { art, button, h } from './dom';
 
 interface Toast {
   el: HTMLElement;
@@ -118,9 +118,9 @@ export class Hud {
 
   zoneCard(id: ZoneId): void {
     const d = ZONE_DEFS[id];
-    this.card.replaceChildren(h('div.zc-name', {}, d.name), h('div.zc-sub', {}, d.subtitle));
+    this.card.replaceChildren(art(d.art, 'zc-art'), h('div.zc-name', {}, d.name), h('div.zc-sub', {}, d.subtitle));
     this.card.classList.add('on');
-    this.cardT = 3.4;
+    this.cardT = 4.2;
   }
 
   update(game: Game, it: Interaction | null, dt: number): void {

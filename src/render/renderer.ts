@@ -27,6 +27,8 @@ export class Renderer {
   h = 1;
   ppt = 48;
   dpr = 1;
+  /** Part basse de l'écran masquée par les commandes tactiles (0 → 1) : la caméra peut dépasser le bord de la carte d'autant. */
+  bottomPad = 0;
   /** Coin haut-gauche de la vue (en cases), mis à jour à chaque image. */
   viewX = 0;
   viewY = 0;
@@ -159,8 +161,10 @@ export class Renderer {
     let cy = this.camY - viewH / 2 + sh.y;
     if (zone.w > viewW) cx = clamp(cx, 0, zone.w - viewW);
     else cx = (zone.w - viewW) / 2;
-    if (zone.h > viewH) cy = clamp(cy, 0, zone.h - viewH);
-    else cy = (zone.h - viewH) / 2;
+    const pad = viewH * this.bottomPad;
+    cy += pad / 2;
+    if (zone.h > viewH - pad) cy = clamp(cy, 0, zone.h - viewH + pad);
+    else cy = (zone.h - viewH + pad) / 2;
     this.viewX = cx;
     this.viewY = cy;
 

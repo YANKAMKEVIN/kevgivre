@@ -234,6 +234,7 @@ export class App {
     const live = this.state === 'playing' || this.state === 'dead';
     this.t += live ? dt : 0;
     this.renderer.render(g, this.t, live ? dt : 0);
+    this.renderer.bottomPad = document.body.classList.contains('touch-on') ? 0.3 : 0;
     const c = this.renderer.toScreen(g.s.p.x, g.s.p.y);
     this.input.center = c;
     if (this.state === 'playing') {
