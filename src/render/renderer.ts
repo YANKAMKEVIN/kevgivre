@@ -63,8 +63,10 @@ export class Renderer {
   }
 
   /** Position écran (px CSS) d'un point du monde. */
-  toScreen(x: number, y: number): { x: number; y: number } {
-    return { x: ((x - this.viewX) * this.ppt) / this.dpr, y: ((y - this.viewY) * this.ppt) / this.dpr };
+  toScreen(x: number, y: number, out: { x: number; y: number } = { x: 0, y: 0 }): { x: number; y: number } {
+    out.x = ((x - this.viewX) * this.ppt) / this.dpr;
+    out.y = ((y - this.viewY) * this.ppt) / this.dpr;
+    return out;
   }
 
   /** Oublie les décors précalculés (changement de qualité). */
@@ -81,62 +83,56 @@ export class Renderer {
     return c;
   }
 
-  /** Lumières de la scène. */
+  /** Lumières de la scène, tirées d'un réservoir réutilisé d'une image à l'autre. */
+  private lightPool: Light[] = [];
+  private lightList: Light[] = [];
+  private pushLight(x: number, y: number, r: number, power: number, tint: string | null, cacheKey: string | null): void {
+    const i = this.lightList.length;
+    const l = (this.lightPool[i] ??= { x: 0, y: 0, r: 0, power: 0, tint: null, cacheKey: null });
+    l.x = x;
+    l.y = y;
+    l.r = r;
+    l.power = power;
+    l.tint = tint;
+    l.cacheKey = cacheKey;
+    this.lightList.push(l);
+  }
+
   private lights(game: Game, t: number): Light[] {
     const s = game.s;
     const p = s.p;
+    this.lightList.length = 0;
     const flick = 1 + Math.sin(t * 13) * 0.03 + Math.sin(t * 7.3) * 0.03;
-    const out: Light[] = [
-      {
-        x: p.x,
-        y: p.y,
-        r: lightRadius(p.oil) * flick,
-        power: p.oil > 0 ? 1 : 0.7,
-        tint: p.oil > 0 ? '255,170,80' : null,
-        cacheKey: null,
-      },
-    ];
+    this.pushLight(p.x, p.y, lightRadius(p.oil) * flick, p.oil > 0 ? 1 : 0.7, p.oil > 0 ? '255,170,80' : null, null);
     for (const e of game.zone.ents) {
       if (!entActive(s, e)) continue;
-      if (e.def.k === 'stove' || e.def.k === 'brazier') {
-        out.push({
-          x: e.x + 0.5,
-          y: e.y + 0.5,
-          r: 3.6 + Math.sin(t * 9 + e.x) * 0.15,
-          power: 0.95,
-          tint: '255,120,50',
-          cacheKey: e.key,
-        });
-      }
+      if (e.def.k === 'stove' || e.def.k === 'brazier')
+        this.pushLight(e.x + 0.5, e.y + 0.5, 3.6 + Math.sin(t * 9 + e.x) * 0.15, 0.95, '255,120,50', e.key);
     }
     if (game.zone.id === 'chaufferie') {
-      for (const m of this.machineCenters(game))
-        out.push({ x: m.x, y: m.y, r: 4.5, power: 0.9, tint: '255,110,40', cacheKey: `m${m.x},${m.y}` });
+      for (const m of this.machineCenters(game)) this.pushLight(m.x, m.y, 4.5, 0.9, '255,110,40', m.key);
     }
-    for (const f of s.fires)
-      out.push({ x: f.x, y: f.y, r: 4.2 * Math.min(1, f.t), power: 1, tint: '255,120,40', cacheKey: null });
-    for (const pr of s.projectiles) {
-      if (pr.kind === 'flare') out.push({ x: pr.x, y: pr.y, r: 3, power: 1, tint: '255,100,60', cacheKey: null });
-    }
-    for (const fl of this.fx.flashes) out.push({ x: fl.x, y: fl.y, r: fl.r, power: 1, tint: '255,220,160', cacheKey: null });
+    for (const f of s.fires) this.pushLight(f.x, f.y, 4.2 * Math.min(1, f.t), 1, '255,120,40', null);
+    for (const pr of s.projectiles) if (pr.kind === 'flare') this.pushLight(pr.x, pr.y, 3, 1, '255,100,60', null);
+    for (const fl of this.fx.flashes) this.pushLight(fl.x, fl.y, fl.r, 1, '255,220,160', null);
     for (const e of s.enemies[s.zone] ?? []) {
-      if ((e.type === 'cristal' || e.type === 'mere') && e.mode !== 'dead')
-        out.push({ x: e.x, y: e.y, r: e.type === 'mere' ? 5 : 2.6, power: 0.8, tint: '120,200,255', cacheKey: null });
-      if (e.type === 'docteur' && e.mode !== 'dead')
-        out.push({ x: e.x, y: e.y, r: 3.2, power: 0.85, tint: '150,215,255', cacheKey: null });
-      if (e.type === 'chauffeur' && e.mode !== 'dead')
-        out.push({ x: e.x, y: e.y, r: 2.5, power: 0.7, tint: '255,120,40', cacheKey: null });
+      if (e.mode === 'dead') continue;
+      if (e.type === 'cristal' || e.type === 'mere')
+        this.pushLight(e.x, e.y, e.type === 'mere' ? 5 : 2.6, 0.8, '120,200,255', null);
+      else if (e.type === 'docteur') this.pushLight(e.x, e.y, 3.2, 0.85, '150,215,255', null);
+      else if (e.type === 'chauffeur') this.pushLight(e.x, e.y, 2.5, 0.7, '255,120,40', null);
     }
-    return out;
+    return this.lightList;
   }
 
-  private machineCache: Array<{ x: number; y: number }> | null = null;
-  private machineCenters(game: Game): Array<{ x: number; y: number }> {
+  private machineCache: Array<{ x: number; y: number; key: string }> | null = null;
+  private machineCenters(game: Game): Array<{ x: number; y: number; key: string }> {
     if (this.machineCache) return this.machineCache;
     const z = game.zone;
-    const pts: Array<{ x: number; y: number }> = [];
+    const pts: Array<{ x: number; y: number; key: string }> = [];
     for (let y = 0; y < z.h; y += 2)
-      for (let x = 0; x < z.w; x += 2) if (z.tile(x, y) === T.Machine) pts.push({ x: x + 0.5, y: y + 0.5 });
+      for (let x = 0; x < z.w; x += 2)
+        if (z.tile(x, y) === T.Machine) pts.push({ x: x + 0.5, y: y + 0.5, key: `m${x + 0.5},${y + 0.5}` });
     this.machineCache = pts;
     return pts;
   }
@@ -207,7 +203,9 @@ export class Renderer {
     const lights = this.lights(game, t);
     const powered = hasFlag(s, 'courant') && POWERED.has(s.zone);
     const ambient = zone.def.outdoor ? 0.13 : powered ? 0.2 : s.zone === 'chaufferie' ? 0.1 : 0.05;
-    const version = `${Object.keys(s.flags).length}`;
+    // Les polygones des lumières fixes changent quand une porte s'ouvre (un drapeau de plus).
+    let version = 0;
+    for (const f in s.flags) if (f) version++;
     this.light.render(s, zone, lights, zone.def.dark, ambient, cx, cy, this.ppt, version);
     g.drawImage(this.light.canvas, 0, 0, this.w, this.h);
     LightLayer.glows(g, lights, cx, cy, this.ppt);
@@ -227,15 +225,26 @@ export class Renderer {
     }
   }
 
+  /** Dégradé de vignettage et motif de grain, créés une fois (recréés si la taille change). */
+  private vignette: CanvasGradient | null = null;
+  private vignetteW = 0;
+  private vignetteH = 0;
+  private grainPattern: CanvasPattern | null = null;
+
   /** Vignettage, grain, givre sur l'écran, flash de douleur. */
   private post(game: Game, t: number): void {
     const g = this.g;
     const { w, h } = this;
     const p = game.s.p;
-    const vg = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.3, w / 2, h / 2, Math.max(w, h) * 0.75);
-    vg.addColorStop(0, 'rgba(0,0,0,0)');
-    vg.addColorStop(1, 'rgba(0,0,0,0.65)');
-    g.fillStyle = vg;
+    if (!this.vignette || this.vignetteW !== w || this.vignetteH !== h) {
+      const vg = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.3, w / 2, h / 2, Math.max(w, h) * 0.75);
+      vg.addColorStop(0, 'rgba(0,0,0,0)');
+      vg.addColorStop(1, 'rgba(0,0,0,0.65)');
+      this.vignette = vg;
+      this.vignetteW = w;
+      this.vignetteH = h;
+    }
+    g.fillStyle = this.vignette;
     g.fillRect(0, 0, w, h);
     if (p.cold > 45) {
       const k = clamp((p.cold - 45) / 55, 0, 1);
@@ -259,7 +268,7 @@ export class Renderer {
       g.globalCompositeOperation = 'overlay';
       const ox = Math.floor(Math.random() * 160);
       const oy = Math.floor(Math.random() * 160);
-      const pat = g.createPattern(this.grain, 'repeat');
+      const pat = (this.grainPattern ??= g.createPattern(this.grain, 'repeat'));
       if (pat) {
         g.save();
         g.translate(-ox, -oy);

@@ -15,9 +15,19 @@ export interface Light {
   cacheKey: string | null;
 }
 
-/** Polygone de visibilité (lancer de rayons sur la grille). */
-export function visibility(s: GameState, zone: Zone, x: number, y: number, r: number, rays: number): Float32Array {
-  const out = new Float32Array(rays * 2);
+/**
+ * Polygone de visibilité (lancer de rayons sur la grille). `out` permet de réutiliser
+ * un tampon (lumières mobiles recalculées à chaque image) au lieu d'en allouer un.
+ */
+export function visibility(
+  s: GameState,
+  zone: Zone,
+  x: number,
+  y: number,
+  r: number,
+  rays: number,
+  out: Float32Array = new Float32Array(rays * 2),
+): Float32Array {
   for (let i = 0; i < rays; i++) {
     const a = (i / rays) * Math.PI * 2;
     // Petit dépassement pour éclairer la face des murs.
@@ -28,6 +38,8 @@ export function visibility(s: GameState, zone: Zone, x: number, y: number, r: nu
   return out;
 }
 
+const DYNAMIC_RAYS = 140;
+
 /**
  * Calque d'obscurité : un voile sombre percé par les lumières, calculé à
  * résolution réduite pour le mobile, puis étiré sur l'écran.
@@ -37,7 +49,9 @@ export class LightLayer {
   private readonly g: CanvasRenderingContext2D;
   private cache = new Map<string, Float32Array>();
   private cacheZone = '';
-  private cacheVersion = '';
+  private cacheVersion = -1;
+  /** Tampons réutilisés pour les lumières mobiles (aucune allocation par image). */
+  private scratch: Float32Array[] = [];
 
   constructor(private scale = 0.5) {
     this.canvas = makeCanvas(2, 2);
@@ -67,7 +81,7 @@ export class LightLayer {
     camX: number,
     camY: number,
     ppt: number,
-    version: string,
+    version: number,
   ): void {
     if (this.cacheZone !== zone.id || this.cacheVersion !== version) {
       this.cache.clear();
@@ -83,6 +97,7 @@ export class LightLayer {
     g.fillRect(0, 0, this.canvas.width, this.canvas.height);
     g.globalAlpha = 1;
     g.globalCompositeOperation = 'destination-out';
+    let dyn = 0;
     for (const l of lights) {
       const sx = (l.x - camX) * k;
       const sy = (l.y - camY) * k;
@@ -96,7 +111,9 @@ export class LightLayer {
           this.cache.set(l.cacheKey, poly);
         }
       } else {
-        poly = visibility(s, zone, l.x, l.y, l.r, 140);
+        const buf = (this.scratch[dyn] ??= new Float32Array(DYNAMIC_RAYS * 2));
+        dyn++;
+        poly = visibility(s, zone, l.x, l.y, l.r, DYNAMIC_RAYS, buf);
       }
       const gr = g.createRadialGradient(sx, sy, 0, sx, sy, sr);
       gr.addColorStop(0, `rgba(0,0,0,${l.power})`);

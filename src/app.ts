@@ -73,6 +73,10 @@ export class App {
       if (document.hidden) {
         this.suspendGame();
         if (this.state === 'playing') this.command('pause');
+        // Onglet caché : plus aucune image ni pas de simulation (batterie).
+        this.loop.stop();
+      } else {
+        this.loop.start();
       }
       this.sound.suspend(document.hidden);
     });
@@ -226,8 +230,7 @@ export class App {
     this.t += live ? dt : 0;
     this.renderer.render(g, this.t, live ? dt : 0);
     this.renderer.bottomPad = document.body.classList.contains('touch-on') ? 0.3 : 0;
-    const c = this.renderer.toScreen(g.s.p.x, g.s.p.y);
-    this.input.center = c;
+    this.input.center = this.renderer.toScreen(g.s.p.x, g.s.p.y, this.input.center);
     if (this.state === 'playing') {
       this.hud.update(g, g.currentInteraction(), dt);
       let threat = 0;

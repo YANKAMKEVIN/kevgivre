@@ -109,6 +109,21 @@ export class Hud {
     el.textContent = text;
   }
 
+  /** Largeur et classe écrites seulement si elles changent (évite d'invalider le style à chaque image). */
+  private lastWidth = new Map<HTMLElement, string>();
+  private lastClass = new Map<HTMLElement, string>();
+  private width(el: HTMLElement, pct: number): void {
+    const v = `${Math.round(pct)}%`;
+    if (this.lastWidth.get(el) === v) return;
+    this.lastWidth.set(el, v);
+    el.style.width = v;
+  }
+  private cls(el: HTMLElement, v: string): void {
+    if (this.lastClass.get(el) === v) return;
+    this.lastClass.set(el, v);
+    el.className = v;
+  }
+
   message(text: string): void {
     const el = h('div.toast', {}, text);
     this.log.append(el);
@@ -128,11 +143,11 @@ export class Hud {
     const p = s.p;
     const hl = healthLabel(p.hp);
     this.set(this.hp, hl.text);
-    this.hp.className = `vital-label ${hl.cls}`;
-    this.hpBar.className = `ecg ${hl.cls}`;
-    this.cold.style.width = `${Math.round(p.cold)}%`;
+    this.cls(this.hp, `vital-label ${hl.cls}`);
+    this.cls(this.hpBar, `ecg ${hl.cls}`);
+    this.width(this.cold, p.cold);
     this.cold.parentElement?.parentElement?.classList.toggle('alert', p.cold > 70);
-    this.oil.style.width = `${Math.round(p.oil)}%`;
+    this.width(this.oil, p.oil);
     this.oil.parentElement?.parentElement?.classList.toggle('alert', p.oil < 15);
     this.set(this.weapon, ITEMS[p.weapon].name);
     const reloading = p.reloadT > 0 ? 'Recharge…' : game.ammoLabel();
@@ -144,18 +159,20 @@ export class Hud {
     this.boss.classList.toggle('on', !!boss);
     if (boss) {
       this.set(this.bossName, ENEMIES[boss.type].name);
-      this.bossBar.style.width = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`;
+      this.width(this.bossBar, Math.max(0, (boss.hp / boss.maxHp) * 100));
     }
 
     for (const t of this.toasts) {
       t.t -= dt;
       if (t.t < 0.6) t.el.classList.add('fade');
     }
-    this.toasts = this.toasts.filter((t) => {
-      if (t.t > 0) return true;
+    // Retrait en place : pas de nouveau tableau à chaque image.
+    for (let i = this.toasts.length - 1; i >= 0; i--) {
+      const t = this.toasts[i] as Toast;
+      if (t.t > 0) continue;
       t.el.remove();
-      return false;
-    });
+      this.toasts.splice(i, 1);
+    }
     if (this.cardT > 0) {
       this.cardT -= dt;
       if (this.cardT <= 0) this.card.classList.remove('on');
