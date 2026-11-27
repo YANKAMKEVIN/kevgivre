@@ -15,6 +15,112 @@ export function stepBoss(ctx: Ctx, e: EnemyState, dt: number): void {
   }
   if (e.type === 'chauffeur') stepChauffeur(ctx, e, dt);
   else if (e.type === 'mere') stepMere(ctx, e, dt);
+  else if (e.type === 'docteur') stepDocteur(ctx, e, dt);
+}
+
+/** Salve d'éclats de glace en éventail (ou en couronne si `ring`). */
+function volley(ctx: Ctx, e: EnemyState, n: number, ring: boolean, from: number, speed: number, dmg: number): void {
+  for (let i = 0; i < n; i++) {
+    const a = ring ? (i / n) * Math.PI * 2 : e.angle + (i - (n - 1) / 2) * 0.22;
+    ctx.s.projectiles.push({
+      kind: 'shard',
+      x: e.x + Math.cos(a) * from,
+      y: e.y + Math.sin(a) * from,
+      vx: Math.cos(a) * speed,
+      vy: Math.sin(a) * speed,
+      ttl: 3,
+      dmg,
+    });
+  }
+  ctx.emit({ t: 'enemyAttack', enemy: e.type });
+}
+
+/** Invoque une créature près du boss (au plus `max` invocations vivantes). */
+function summon(ctx: Ctx, e: EnemyState, type: 'gele' | 'loup', max: number): void {
+  const p = ctx.s.p;
+  const list = ctx.s.enemies[ctx.s.zone] ?? [];
+  const summoned = list.filter((o) => o.id.startsWith('invoc:') && isAlive(o)).length;
+  if (summoned >= max) return;
+  for (let k = 0; k < 12; k++) {
+    const a = ctx.rng.range(-Math.PI, Math.PI);
+    const x = e.x + Math.cos(a) * 4.5;
+    const y = e.y + Math.sin(a) * 4.5;
+    if (circleBlocked(ctx.s, ctx.zone, x, y, 0.4) || dist(x, y, p.x, p.y) < 2.5) continue;
+    const g = spawnEnemy(ctx, `invoc:${ctx.s.summonSeq++}`, type, x, y);
+    g.mode = 'chase';
+    g.t = 8;
+    list.push(g);
+    ctx.emit({ t: 'revive', x, y });
+    return;
+  }
+}
+
+/**
+ * Le docteur Vautrin : garde ses distances, tire des salves d'éclats, appelle
+ * ses loups, et frappe au corps à corps si on l'approche. Après chaque salve,
+ * il reste un instant figé : c'est le moment de tirer.
+ */
+function stepDocteur(ctx: Ctx, e: EnemyState, dt: number): void {
+  const def = ENEMIES.docteur;
+  const p = ctx.s.p;
+  const rage = e.hp < e.maxHp * 0.5;
+  const d = dist(e.x, e.y, p.x, p.y);
+  e.aux2 -= dt;
+  if (e.aux2 <= 0) {
+    e.aux2 = rage ? 9 : 12;
+    summon(ctx, e, 'loup', rage ? 2 : 1);
+  }
+  switch (e.mode) {
+    case 'idle':
+    case 'search':
+    case 'chase': {
+      e.mode = 'chase';
+      e.angle = Math.atan2(p.y - e.y, p.x - e.x);
+      e.aux -= dt;
+      if (d < def.range && e.attackCd <= 0) {
+        e.mode = 'windup';
+        e.t = def.windup;
+        ctx.emit({ t: 'enemyAttack', enemy: 'docteur' });
+        return;
+      }
+      if (e.aux <= 0 && lineOfSight(ctx.s, ctx.zone, e.x, e.y, p.x, p.y)) {
+        e.aux = rage ? 2.4 : 3.2;
+        e.vx += 1;
+        volley(ctx, e, rage ? 7 : 5, rage && e.vx % 3 === 0, 1, 5.5, 13);
+        e.mode = 'stun';
+        e.t = rage ? 0.6 : 0.9;
+        return;
+      }
+      const speed = def.speed * ctx.diff.enemySpeed * (rage ? 1.25 : 1);
+      if (d > 5.5) moveTowards(ctx, e, p.x, p.y, speed, dt);
+      else if (d < 3.2) {
+        const m = moveCircle(
+          ctx.s,
+          ctx.zone,
+          e.x,
+          e.y,
+          ((e.x - p.x) / d) * speed * 0.6 * dt,
+          ((e.y - p.y) / d) * speed * 0.6 * dt,
+          def.r,
+        );
+        e.x = m.x;
+        e.y = m.y;
+      }
+      return;
+    }
+    case 'windup':
+      if (e.t > 0) return;
+      if (d < def.range + 0.5) hurtPlayer(ctx, def.dmg, e.x, e.y);
+      e.mode = 'stun';
+      e.t = 0.7;
+      e.attackCd = def.cooldown;
+      return;
+    case 'stun':
+      if (e.t <= 0) e.mode = 'chase';
+      return;
+    default:
+      return;
+  }
 }
 
 function stepChauffeur(ctx: Ctx, e: EnemyState, dt: number): void {
@@ -105,39 +211,11 @@ function stepMere(ctx: Ctx, e: EnemyState, dt: number): void {
     e.aux = rage ? 2.6 : 3.6;
     e.vx += 1;
     const ring = rage && e.vx % 3 === 0;
-    const n = ring ? 12 : rage ? 7 : 5;
-    for (let i = 0; i < n; i++) {
-      const a = ring ? (i / n) * Math.PI * 2 : e.angle + (i - (n - 1) / 2) * 0.22;
-      ctx.s.projectiles.push({
-        kind: 'shard',
-        x: e.x + Math.cos(a) * 1.3,
-        y: e.y + Math.sin(a) * 1.3,
-        vx: Math.cos(a) * 5,
-        vy: Math.sin(a) * 5,
-        ttl: 3,
-        dmg: 14,
-      });
-    }
-    ctx.emit({ t: 'enemyAttack', enemy: 'mere' });
+    volley(ctx, e, ring ? 12 : rage ? 7 : 5, ring, 1.3, 5, 14);
   }
   if (e.aux2 <= 0) {
     e.aux2 = rage ? 10 : 13;
-    const list = ctx.s.enemies[ctx.s.zone] ?? [];
-    const summoned = list.filter((o) => o.id.startsWith('invoc:') && isAlive(o)).length;
-    if (summoned < 2) {
-      for (let k = 0; k < 12; k++) {
-        const a = ctx.rng.range(-Math.PI, Math.PI);
-        const x = e.x + Math.cos(a) * 4.5;
-        const y = e.y + Math.sin(a) * 4.5;
-        if (circleBlocked(ctx.s, ctx.zone, x, y, 0.4) || dist(x, y, p.x, p.y) < 2.5) continue;
-        const g = spawnEnemy(ctx, `invoc:${ctx.s.summonSeq++}`, 'gele', x, y);
-        g.mode = 'chase';
-        g.t = 8;
-        list.push(g);
-        ctx.emit({ t: 'revive', x, y });
-        break;
-      }
-    }
+    summon(ctx, e, 'gele', 2);
   }
 }
 

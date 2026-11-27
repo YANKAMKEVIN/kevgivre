@@ -161,6 +161,34 @@ export function drawIcon(g: G, icon: IconId, cx: number, cy: number, size: numbe
       g.fillRect(-7, -12, 14, 4);
       g.fillRect(-7, 8, 14, 4);
       break;
+    case 'rope':
+      stroke(tint, 3);
+      for (let i = 0; i < 3; i++) {
+        g.beginPath();
+        g.ellipse(0, 0, 11 - i * 3.5, 8 - i * 2.5, 0, 0, Math.PI * 2);
+        g.stroke();
+      }
+      g.beginPath();
+      g.moveTo(8, 4);
+      g.lineTo(13, 12);
+      g.stroke();
+      break;
+    case 'dynamite':
+      fill(tint);
+      for (let i = -1; i <= 1; i++) g.fillRect(i * 7 - 3, -9, 6, 18);
+      stroke('#3a2a1a', 1.5);
+      g.beginPath();
+      g.moveTo(-10, 2);
+      g.lineTo(10, 2);
+      g.stroke();
+      stroke('#e8e2cf', 1.5);
+      g.beginPath();
+      g.moveTo(0, -9);
+      g.quadraticCurveTo(4, -15, 9, -13);
+      g.stroke();
+      fill('#ffd28a');
+      g.fillRect(8, -15, 3, 3);
+      break;
     case 'crank':
       stroke(tint, 4);
       g.beginPath();

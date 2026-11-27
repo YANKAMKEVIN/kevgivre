@@ -104,6 +104,32 @@ export const ENEMIES: Record<EnemyType, EnemyDef> = {
     fireMult: 2.5,
     boss: false,
   },
+  loup: {
+    name: 'Loup de givre',
+    hp: 55,
+    r: 0.34,
+    speed: 3.3,
+    sight: 9,
+    dmg: 14,
+    range: 2.6,
+    windup: 0.42,
+    cooldown: 1.5,
+    fireMult: 1.6,
+    boss: false,
+  },
+  docteur: {
+    name: 'Le docteur Vautrin',
+    hp: 1300,
+    r: 0.7,
+    speed: 1.5,
+    sight: 30,
+    dmg: 26,
+    range: 1.5,
+    windup: 0.6,
+    cooldown: 1.2,
+    fireMult: 0.8,
+    boss: true,
+  },
 };
 
 export function spawnEnemy(ctx: Ctx, id: string, type: EnemyType, x: number, y: number, dormant = false): EnemyState {
@@ -189,7 +215,7 @@ function seesPlayer(ctx: Ctx, e: EnemyState): boolean {
 
 /** Réaction à un bruit (appelée par la simulation). */
 export function hearNoise(e: EnemyState, x: number, y: number, r: number): void {
-  if (!isAlive(e) || e.type === 'cristal' || e.type === 'mere') return;
+  if (!isAlive(e) || e.type === 'cristal' || e.type === 'mere' || e.type === 'docteur') return;
   const d = Math.hypot(e.x - x, e.y - y);
   // Le Veilleur entend deux fois plus loin.
   const reach = e.type === 'veilleur' ? r * 1.6 : r;
@@ -297,7 +323,7 @@ function stepCommon(ctx: Ctx, e: EnemyState, dt: number): void {
     }
     case 'windup':
       if (e.t > 0) return;
-      if (e.type === 'rampant') {
+      if (e.type === 'rampant' || e.type === 'loup') {
         e.mode = 'charge';
         e.t = 0.32;
         return;

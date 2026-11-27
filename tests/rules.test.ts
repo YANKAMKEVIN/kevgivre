@@ -6,7 +6,8 @@ import { count } from '../src/sim/inventory';
 import { ORGAN_SOLUTION } from '../src/sim/interact';
 import { computeRank } from '../src/sim/rank';
 import { cloneState, isValidState, newGame } from '../src/sim/state';
-import { getZone } from '../src/sim/world';
+import { getZone, hasFlag } from '../src/sim/world';
+import { add } from '../src/sim/inventory';
 import { makeGame, placeIn, stepFor } from './helpers';
 
 describe('règles', () => {
@@ -132,5 +133,69 @@ describe('règles', () => {
     slow.saves = 12;
     expect(computeRank(fast).letter).toBe('S');
     expect(computeRank(slow).letter).toBe('C');
+  });
+
+  it('chapitre II : les clés du sanatorium disparaissent, armes et soins restent', () => {
+    const g = makeGame('hiver', 2);
+    add(g.s.inv, 8, 'revolver', 1);
+    add(g.s.inv, 8, 'cle_crypte', 1);
+    g.s.mode = 'ending';
+    g.startChapter2();
+    expect(g.s.chapter).toBe(2);
+    expect(g.s.mode).toBe('playing');
+    expect(g.s.zone).toBe('funiculaire');
+    expect(g.s.p.hp).toBe(100);
+    const ids = g.s.inv.map((x) => x.id);
+    expect(ids).toContain('revolver');
+    expect(ids).not.toContain('cle_crypte');
+    expect(count(g.s.inv, 'allumettes')).toBeGreaterThanOrEqual(2);
+    expect(isValidState(g.s)).toBe(true);
+  });
+
+  it('chapitre II : la bonne fin exige Lucien sauvé ET le tocsin', () => {
+    for (const [lucien, tocsin, good] of [
+      [true, true, true],
+      [true, false, false],
+      [false, true, false],
+    ] as const) {
+      const g = makeGame('hiver', 3);
+      g.startChapter2();
+      if (lucien) g.s.flags['lucien_sauve'] = true;
+      if (tocsin) g.s.flags['tocsin'] = true;
+      g.s.endT = 0.05;
+      g.drainEvents();
+      stepFor(g, 0.2);
+      const end = g.drainEvents().find((e) => e.t === 'ending');
+      expect(end).toEqual({ t: 'ending', good, chapter: 2 });
+    }
+  });
+
+  it('le docteur Vautrin se fige après une salve, puis sa mort clôt le chapitre', () => {
+    const g = makeGame('veilleuse', 4);
+    g.startChapter2();
+    placeIn(g, 'barrage', 'z');
+    const doc = spawnEnemy(g, 'test:docteur', 'docteur', g.s.p.x + 4, g.s.p.y);
+    doc.mode = 'chase';
+    doc.aux = 0;
+    g.s.enemies['barrage'] = [doc];
+    let froze = false;
+    for (let i = 0; i < 60 && !froze; i++) {
+      g.step(1 / 60, {
+        mx: 0,
+        my: 0,
+        run: false,
+        aim: false,
+        aimAngle: null,
+        fire: false,
+        interact: false,
+        reload: false,
+        flare: false,
+      });
+      if ((doc.mode as string) === 'stun' && g.s.projectiles.some((p) => p.kind === 'shard')) froze = true;
+    }
+    expect(froze).toBe(true);
+    damageEnemy(g, doc, 99999, true);
+    expect(hasFlag(g.s, 'docteur_mort')).toBe(true);
+    expect(g.s.endT).toBeGreaterThan(0);
   });
 });

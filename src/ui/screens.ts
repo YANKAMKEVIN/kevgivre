@@ -1,8 +1,7 @@
 import { PHOTOS } from '../data/photos';
 import type { Profile, Settings } from '../save/save';
 import { DIFFICULTIES } from '../sim/difficulty';
-import type { Rank } from '../sim/rank';
-import type { Difficulty, GameState } from '../sim/types';
+import type { Difficulty } from '../sim/types';
 import { art, button, formatClock, h } from './dom';
 import { slotSummary } from './stove';
 
@@ -150,25 +149,34 @@ const BESTIARY: Array<{ art: string; name: string; text: string }> = [
     text: 'Fernand, ou ce qu’il en reste. Il charge en ligne droite : faites-le heurter un mur.',
   },
   { art: 'boss_mere', name: 'La Mère Givre', text: 'Le cœur du glacier. Ses cristaux la protègent : brisez-les d’abord.' },
+  {
+    art: 'bestiaire_loup',
+    name: 'Le Loup de givre',
+    text: 'Les chiens du village, changés par le sel bleu. Ils chassent en meute et bondissent : reculez, puis tirez.',
+  },
+  {
+    art: 'boss_docteur',
+    name: 'Le docteur Vautrin',
+    text: 'Le germe du Cœur bat dans sa poitrine. Après chaque salve, il se fige un instant.',
+  },
 ];
 
 /** Galerie : fins, photographies (toutes parties confondues) et bestiaire. */
 export function galleryScreen(p: Profile, back: () => void): HTMLElement {
+  const ending = (seen: boolean, id: string, name: string): HTMLElement =>
+    h(
+      'figure.g-item',
+      { class: seen ? 'g-item' : 'g-item locked' },
+      seen ? art(id, 'g-art') : h('div.g-art'),
+      h('figcaption', {}, seen ? name : 'Fin verrouillée'),
+    );
   const endings = h(
     'div.gallery-row',
     {},
-    h(
-      'figure.g-item',
-      { class: p.endings.good ? 'g-item' : 'g-item locked' },
-      p.endings.good ? art('fin_aube', 'g-art') : h('div.g-art'),
-      h('figcaption', {}, p.endings.good ? 'L’aube' : 'Fin verrouillée'),
-    ),
-    h(
-      'figure.g-item',
-      { class: p.endings.bad ? 'g-item' : 'g-item locked' },
-      p.endings.bad ? art('fin_givre', 'g-art') : h('div.g-art'),
-      h('figcaption', {}, p.endings.bad ? 'Le givre' : 'Fin verrouillée'),
-    ),
+    ending(p.endings.good, 'fin_aube', 'Chapitre I : l’aube'),
+    ending(p.endings.bad, 'fin_givre', 'Chapitre I : le givre'),
+    ending(p.endings.valleyGood, 'fin_vallee', 'Chapitre II : la vallée'),
+    ending(p.endings.valleyBad, 'fin_cendres', 'Chapitre II : les cendres de givre'),
   );
   const photos = h('div.gallery-row');
   for (const ph of PHOTOS) {
@@ -194,7 +202,7 @@ export function galleryScreen(p: Profile, back: () => void): HTMLElement {
       h('h2', {}, 'Galerie'),
       h('h4', {}, 'Fins'),
       endings,
-      h('h4', {}, `Photographies (${p.photos.length}/7)`),
+      h('h4', {}, `Photographies (${p.photos.length}/12)`),
       photos,
       h('h4', {}, 'Bestiaire'),
       beasts,
@@ -240,52 +248,6 @@ export function deathScreen(a: { retry: () => void; load: (() => void) | null; t
         a.load ? button('Charger un carnet', a.load, '', 'death-load') : '',
         button('Écran titre', a.title, 'ghost', 'death-title'),
       ),
-    ),
-  );
-}
-
-/** Écran de fin : texte, rang et statistiques. */
-export function endingScreen(s: GameState, good: boolean, rank: Rank, unlocked: boolean, done: () => void): HTMLElement {
-  const text = good
-    ? [
-        'La glace cède dans un soupir. Lucien ouvre les yeux, tousse, vous reconnaît.',
-        'Vous sortez ensemble dans la cour au moment où le jour se lève sur le Mont Vaurel. Derrière vous, le sanatorium craque comme un lac au dégel.',
-      ]
-    : [
-        'La Mère Givre s’effondre, mais la cuve de Lucien reste muette, scellée de blanc.',
-        'Vous restez près de lui jusqu’à ce que la lanterne s’éteigne. Au matin, il y a deux silhouettes de plus dans la glace.',
-      ];
-  const stats = h(
-    'dl.stats',
-    {},
-    h('dt', {}, 'Temps'),
-    h('dd', {}, formatClock(s.time)),
-    h('dt', {}, 'Sauvegardes'),
-    h('dd', {}, String(s.saves)),
-    h('dt', {}, 'Morts'),
-    h('dd', {}, String(s.deaths)),
-    h('dt', {}, 'Ennemis vaincus'),
-    h('dd', {}, String(s.kills)),
-    h('dt', {}, 'Documents'),
-    h('dd', {}, String(s.docs.length)),
-    h('dt', {}, 'Photographies'),
-    h('dd', {}, `${s.photos.length} / 7`),
-  );
-  return h(
-    'section.screen.ending',
-    { 'data-screen': 'ending', 'data-good': good ? '1' : '0' },
-    art(good ? 'fin_aube' : 'fin_givre', 'bg-art'),
-    h('div.ending-veil'),
-    h(
-      'div.ending-box',
-      {},
-      h('h2', {}, good ? 'L’aube' : 'Le givre'),
-      ...text.map((t) => h('p', {}, t)),
-      h('div.rank', { 'data-testid': 'rank' }, h('span.rank-letter', {}, rank.letter), h('span.rank-title', {}, rank.title)),
-      stats,
-      unlocked ? h('p.unlock', {}, 'Difficulté Blizzard débloquée.') : '',
-      !good ? h('p.hint', {}, 'Il existait peut-être un moyen de sauver Lucien. Le docteur Vautrin a laissé un protocole…') : '',
-      button('Retour au titre', done, 'primary', 'ending-done'),
     ),
   );
 }

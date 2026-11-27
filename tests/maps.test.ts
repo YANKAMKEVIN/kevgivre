@@ -77,7 +77,12 @@ describe('cartes', () => {
         if ((d.k === 'door' || d.k === 'exit') && d.lock && 'code' in d.lock) {
           const code = d.lock.code;
           // Certains codes sont des énigmes : l'indice est indirect.
-          const clues: Record<string, RegExp> = { '1704': /17 avril/, '3712': /sujet 3, puis sujet 7, puis sujet 12/ };
+          const clues: Record<string, RegExp> = {
+            '1704': /17 avril/,
+            '3712': /sujet 3, puis sujet 7, puis sujet 12/,
+            '1898': /mil huit cent quatre-vingt-dix-huit/,
+            '2614': /vingt-six mètres quatorze/,
+          };
           const found = texts.includes(code) || (clues[code]?.test(texts) ?? false);
           expect(found, `code ${code}`).toBe(true);
         }
@@ -95,7 +100,7 @@ describe('cartes', () => {
       }
     }
     expect(new Set(docs).size).toBe(docs.length);
-    expect([...photos].sort()).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect([...photos].sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
     for (const d of docs) expect(DOCS).toHaveProperty(d);
   });
 

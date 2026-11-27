@@ -1,14 +1,11 @@
 /** Documents à lire : ils racontent l'histoire et donnent les solutions des énigmes. */
 
-export interface DocDef {
-  title: string;
-  /** Paragraphes. */
-  body: string[];
-  /** Illustration facultative (identifiant d'image dans public/art). */
-  art?: string;
-}
+import { DOCS_CH2 } from './documents2';
+import type { DocDef } from './documents-types';
 
-export const DOCS = {
+export type { DocDef } from './documents-types';
+
+const DOCS_CH1 = {
   lettre_lucien: {
     title: 'Lettre de Lucien (froissée dans ta poche)',
     art: 'portrait_lucien',
@@ -207,6 +204,8 @@ export const DOCS = {
     ],
   },
 } satisfies Record<string, DocDef>;
+
+export const DOCS = { ...DOCS_CH1, ...DOCS_CH2 };
 
 export type DocId = keyof typeof DOCS;
 export const DOC_IDS = Object.keys(DOCS) as DocId[];

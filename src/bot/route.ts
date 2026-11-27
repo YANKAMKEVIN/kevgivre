@@ -1,5 +1,5 @@
 import type { ItemId } from '../data/items';
-import type { ZoneId } from '../world/types';
+import { CHAPTER2_ZONES, type ZoneId } from '../world/types';
 
 /** Une étape du parcours complet joué par le bot. */
 export type Step =
@@ -84,4 +84,44 @@ export const ROUTE: readonly Step[] = [
   { do: 'stove', zone: 'coeur', ch: 's', take: ['fusil', 'cartouches', 'fusee'] },
   { do: 'goto', zone: 'coeur', x: 16, y: 7 },
   { do: 'boss', zone: 'coeur', flag: 'mere_morte' },
+  // ——— Chapitre II : la vallée ———
+  // Gare haute : levier du treuil.
+  ...g('funiculaire', 'c'),
+  { do: 'stove', zone: 'funiculaire', ch: 's' },
+  ...g('funiculaire', 'h', 'a', 'b', 'e', 'd', 'l', 'm'),
+  { do: 'exit', zone: 'funiculaire', ch: 'y' },
+  // Village : documents, clé de l'auberge.
+  ...g('village', 'p', 'f', 'k', 'd', 'a'),
+  { do: 'exit', zone: 'village', ch: 'u' },
+  // Auberge : la corde de la cloche.
+  ...g('auberge', 'l', 'n', 'a', 'h', 'c', 'e', 'r', 'p'),
+  { do: 'stove', zone: 'auberge', ch: 's' },
+  { do: 'exit', zone: 'auberge', ch: 'z' },
+  // Le tocsin, puis la mine.
+  ...g('village', 'c', 'b', 'e', 'h', 'g'),
+  { do: 'code', zone: 'village', ch: 'm', code: '1898' },
+  { do: 'exit', zone: 'village', ch: 'm' },
+  ...g('mine', 'b', 'h', 'c', 'f', 'r', 'i', 'p', 'd'),
+  { do: 'exit', zone: 'mine', ch: 'z' },
+  // Le mur de glace, la centrale.
+  ...g('village', 'w'),
+  { do: 'exit', zone: 'village', ch: 'x' },
+  { do: 'stove', zone: 'centrale', ch: 's' },
+  ...g('centrale', 'n', 'c', 'b', 'p'),
+  { do: 'code', zone: 'centrale', ch: 'd', code: '2614' },
+  ...g('centrale', 'k', 'v', 'l'),
+  { do: 'exit', zone: 'centrale', ch: 'y' },
+  // La crête du barrage : le docteur Vautrin.
+  ...g('barrage', 'f', 'b', 'c'),
+  { do: 'stove', zone: 'barrage', ch: 's', take: ['fusil', 'cartouches', 'fusee'] },
+  { do: 'goto', zone: 'barrage', x: 20, y: 11 },
+  { do: 'boss', zone: 'barrage', flag: 'docteur_mort' },
 ];
+
+/** Index de l'étape à jouer : au chapitre II, on saute ce qui reste du chapitre I. */
+export function chapterSkip(route: readonly Step[], index: number, chapter: 1 | 2): number {
+  const st = route[index];
+  if (chapter !== 2 || !st || !('zone' in st) || CHAPTER2_ZONES.has(st.zone)) return index;
+  const next = route.findIndex((r, i) => i > index && 'zone' in r && CHAPTER2_ZONES.has(r.zone));
+  return next > 0 ? next : index;
+}

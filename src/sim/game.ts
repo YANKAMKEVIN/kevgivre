@@ -1,5 +1,5 @@
 import { Rng } from '../core/rng';
-import { HEALS, ITEMS, WEAPONS, type WeaponId } from '../data/items';
+import { HEALS, ITEMS, WEAPONS, type ItemId, type WeaponId } from '../data/items';
 import type { ZoneId } from '../world/types';
 import type { Zone } from '../world/zone';
 import { stepFires, stepProjectiles } from './combat';
@@ -7,7 +7,7 @@ import type { Ctx, Input } from './ctx';
 import { DIFFICULTIES, type DifficultyDef } from './difficulty';
 import { hearNoise, resetPathCache, stepEnemies, syncSpawns } from './enemies';
 import { findInteraction, playOrgan, runInteraction, submitCode, type Interaction } from './interact';
-import { combine, count, remove, transfer } from './inventory';
+import { add, combine, count, remove, transfer } from './inventory';
 import { nearestFree } from './physics';
 import { exploreAround, stepPlayer } from './player';
 import { cloneState } from './state';
@@ -77,7 +77,8 @@ export class Game implements Ctx {
       s.endT -= dt;
       if (s.endT <= 0) {
         s.mode = 'ending';
-        this.emit({ t: 'ending', good: hasFlag(s, 'lucien_sauve') });
+        const good = s.chapter === 1 ? hasFlag(s, 'lucien_sauve') : hasFlag(s, 'lucien_sauve') && hasFlag(s, 'tocsin');
+        this.emit({ t: 'ending', good, chapter: s.chapter });
       }
     }
     s.rng = this.rng.s;
@@ -226,6 +227,27 @@ export class Game implements Ctx {
 
   playOrgan(notes: readonly string[]): boolean {
     return playOrgan(this, notes);
+  }
+
+  /**
+   * Passage au chapitre II : Élise garde ses armes, munitions et soins ; les clés et
+   * objets d'énigme du sanatorium disparaissent. La malle est conservée.
+   */
+  startChapter2(): void {
+    const s = this.s;
+    if (s.chapter === 2) return;
+    s.chapter = 2;
+    s.mode = 'playing';
+    s.endT = 0;
+    const keep = (id: ItemId): boolean => ITEMS[id].cat !== 'cle' && ITEMS[id].cat !== 'special';
+    s.inv = s.inv.filter((x) => keep(x.id));
+    s.chest = s.chest.filter((x) => keep(x.id));
+    s.p.hp = 100;
+    s.p.cold = 0;
+    s.p.oil = Math.max(s.p.oil, 80);
+    add(s.inv, s.cap, 'allumettes', 2);
+    if (!s.inv.some((x) => x.id === s.p.weapon)) s.p.weapon = 'couteau';
+    this.changeZone('funiculaire', 'z');
   }
 
   /** Recommencer depuis l'entrée de la zone (après une mort). */

@@ -256,7 +256,19 @@ export class Sound {
         break;
       case 'enemyWake':
       case 'enemyAttack':
-        this.growl(e.enemy === 'rampant' ? 1.8 : e.enemy === 'veilleur' ? 0.7 : e.enemy === 'mere' ? 0.5 : 1);
+        this.growl(
+          e.enemy === 'loup'
+            ? 1.4
+            : e.enemy === 'docteur'
+              ? 0.55
+              : e.enemy === 'rampant'
+                ? 1.8
+                : e.enemy === 'veilleur'
+                  ? 0.7
+                  : e.enemy === 'mere'
+                    ? 0.5
+                    : 1,
+        );
         break;
       case 'enemyDown':
         this.noise(0.5, 600, 1, 0.3, 'lowpass');

@@ -51,4 +51,36 @@ export const PHOTOS: readonly PhotoDef[] = [
     caption: 'Une crevasse bleue photographiée au magnésium. Une annotation de Vautrin : « Elle respire. »',
     art: 'zone_coeur',
   },
+  {
+    id: 8,
+    title: 'Inauguration du funiculaire, 1931',
+    caption: 'Des messieurs en chapeau devant la cabine pavoisée. Le jeune docteur Vautrin coupe le ruban, souriant.',
+    art: 'zone_funiculaire',
+  },
+  {
+    id: 9,
+    title: 'Le bal du 14 juillet',
+    caption: 'Des lampions sur la place de Saint-Aubin, un accordéon, des couples qui tournent autour de la fontaine.',
+    art: 'zone_village',
+  },
+  {
+    id: 10,
+    title: 'Rosine et son fils',
+    caption: 'Derrière le comptoir du Chamois, une femme ronde et rieuse pose la main sur l’épaule d’un garçon en casquette.',
+    art: 'zone_auberge',
+  },
+  {
+    id: 11,
+    title: 'Les mineurs de Sainte-Barbe',
+    caption: 'Une rangée de visages blanchis de sel, lampes au front. Au dos : « Dernier poste avant la fermeture ».',
+    art: 'zone_mine',
+  },
+  {
+    id: 12,
+    title: 'La première turbine, 1949',
+    caption: 'L’ingénieur Ferrand, fier, à côté d’une turbine neuve plus haute que trois hommes.',
+    art: 'zone_centrale',
+  },
 ];
+
+export const PHOTO_COUNT = PHOTOS.length;

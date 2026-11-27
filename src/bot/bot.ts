@@ -10,7 +10,7 @@ import type { EnemyState } from '../sim/types';
 import { entActive, entSolid, lineOfSight, lockOpen } from '../sim/world';
 import type { Ent } from '../world/zone';
 import { makeRoom, manageChest } from './chest';
-import { ROUTE, type Step } from './route';
+import { chapterSkip, ROUTE, type Step } from './route';
 
 /**
  * Bot qui joue la partie complète en suivant ROUTE : navigation A*, combat, soins,
@@ -50,6 +50,12 @@ export class Bot {
     return this.route[this.index];
   }
 
+  /** Au passage au chapitre II, saute les étapes restantes du chapitre I. */
+  private syncChapter(): void {
+    const next = chapterSkip(this.route, this.index, this.game.s.chapter);
+    if (next !== this.index) [this.index, this.path, this.pathFor] = [next, [], ''];
+  }
+
   /** Calcule l'entrée de la prochaine image. */
   think(dt: number): Input {
     const g = this.game;
@@ -65,7 +71,8 @@ export class Bot {
       reload: false,
       flare: false,
     };
-    if (s.mode !== 'playing') return input;
+    if (s.mode !== 'playing' || s.endT > 0) return input;
+    this.syncChapter();
     this.interactCd = Math.max(0, this.interactCd - dt);
     this.upkeep();
     const step = this.step;
@@ -257,7 +264,7 @@ export class Bot {
     }
     const a = Math.atan2(e.y - p.y, e.x - p.x);
     // Repli : on garde les ennemis de mêlée à distance avant de viser.
-    const melee = e.type === 'gele' || e.type === 'veilleur';
+    const melee = e.type === 'gele' || e.type === 'veilleur' || e.type === 'docteur';
     if (w !== 'couteau' && melee && (d < 1.9 || (this.kiting && d < 3))) {
       const back = this.retreat(a, input);
       this.kiting = back;
@@ -277,7 +284,7 @@ export class Bot {
     }
     if (
       count(g.s.inv, 'fusee') > 0 &&
-      (e.type === 'mere' || (e.type === 'chauffeur' && e.mode === 'stun')) &&
+      (e.type === 'mere' || ((e.type === 'chauffeur' || e.type === 'docteur') && e.mode === 'stun')) &&
       d < 6.5 &&
       p.cooldown <= 0
     ) {

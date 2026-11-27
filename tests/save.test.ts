@@ -60,17 +60,34 @@ describe('sauvegarde', () => {
     expect(p?.slots[1]).toBeNull();
   });
 
+  it('migre une sauvegarde du chapitre I (v2) vers le chapitre II (v3)', () => {
+    const state = newGame(4, 'hiver') as unknown as Record<string, unknown>;
+    delete state.chapter;
+    const v2 = {
+      ...defaultProfile(1),
+      slots: [{ state, savedAt: 12 }, null, null],
+      endings: { good: true, bad: false },
+    } as unknown as Record<string, unknown>;
+    delete (v2.endings as Record<string, unknown>).valleyGood;
+    const data = JSON.stringify(v2);
+    const p = decode(JSON.stringify({ v: 2, sum: checksum(data), data }));
+    expect(p).not.toBeNull();
+    expect(p?.slots[0]?.state.chapter).toBe(1);
+    expect(p?.slots[0]?.state.seed).toBe(4);
+    expect(p?.endings).toEqual({ good: true, bad: false, valleyGood: false, valleyBad: false });
+  });
+
   it('corrige les valeurs invalides sans planter', () => {
     const p = sanitize({
       settings: { music: 7, sfx: 'fort', vibration: 1 },
       slots: [{ state: { bidon: true } }],
-      photos: [1, 1, 9, 'x', 3],
+      photos: [1, 1, 9, 'x', 3, 13],
       best: { rank: 'S', difficulty: 'enfer' },
     });
     expect(p.settings.music).toBe(1);
     expect(p.settings.sfx).toBe(0.85);
     expect(p.slots).toEqual([null, null, null]);
-    expect(p.photos).toEqual([1, 3]);
+    expect(p.photos).toEqual([1, 9, 3]);
     expect(p.best).toBeNull();
   });
 

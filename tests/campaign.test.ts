@@ -8,15 +8,25 @@ describe('campagne complète', () => {
     ['hiver', 2],
     ['hiver', 3],
   ] as const)(
-    '%s (graine %i) : le bot termine le jeu avec la bonne fin',
+    '%s (graine %i) : le bot termine les deux chapitres avec la bonne fin',
     (d, seed) => {
       const r = runBot(seed, d);
       expect(r.error).toBeUndefined();
       expect(r.ok).toBe(true);
       expect(r.game.s.flags['lucien_sauve']).toBe(true);
-      expect(r.game.s.docs.length).toBeGreaterThanOrEqual(20);
-      expect(r.game.s.photos.length).toBe(7);
+      expect(r.game.s.chapter).toBe(2);
+      expect(r.game.s.flags['tocsin']).toBe(true);
+      expect(r.game.s.flags['docteur_mort']).toBe(true);
+      expect(r.game.s.docs.length).toBeGreaterThanOrEqual(33);
+      expect(r.game.s.photos.length).toBe(12);
     },
-    240_000,
+    300_000,
   );
+
+  it('le chapitre I seul se termine et laisse la partie prête pour le chapitre II', () => {
+    const r = runBot(2, 'hiver', 3 * 3600, true);
+    expect(r.ok).toBe(true);
+    expect(r.game.s.chapter).toBe(1);
+    expect(r.game.s.photos.length).toBe(7);
+  }, 240_000);
 });

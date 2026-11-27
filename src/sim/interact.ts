@@ -155,7 +155,7 @@ export function runInteraction(ctx: Ctx, it: Interaction): InteractResult {
       s.taken[e.key] = true;
       if (!s.photos.includes(d.id)) s.photos.push(d.id);
       ctx.emit({ t: 'photo', id: d.id });
-      ctx.emit({ t: 'msg', text: `Photographie ${d.id}/7 : un souvenir d’avant le givre.` });
+      ctx.emit({ t: 'msg', text: `Photographie ${d.id}/12 : un souvenir d’avant le givre.` });
       return { kind: 'none' };
     case 'door':
       tryLock(ctx, e, d.lock);

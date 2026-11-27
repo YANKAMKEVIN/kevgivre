@@ -13,7 +13,18 @@ export interface KevApi {
   state(): string;
   start(difficulty: Difficulty, seed?: number): void;
   bot(on: boolean, speed?: number): void;
-  status(): { mode: string; zone: string; time: number; hp: number; docs: number; photos: number; step: number } | null;
+  status(): {
+    mode: string;
+    zone: string;
+    chapter: number;
+    time: number;
+    hp: number;
+    docs: number;
+    photos: number;
+    step: number;
+  } | null;
+  /** Termine le chapitre en cours (Lucien sauvé) pour tester les écrans de fin. */
+  endChapter(): void;
   profile(): unknown;
   player(): { x: number; y: number } | null;
   saveToSlot(i: number): boolean;
@@ -34,6 +45,7 @@ export function installDebugApi(app: App): void {
       return {
         mode: g.s.mode,
         zone: g.s.zone,
+        chapter: g.s.chapter,
         time: g.s.time,
         hp: g.s.p.hp,
         docs: g.s.docs.length,
@@ -44,5 +56,11 @@ export function installDebugApi(app: App): void {
     profile: () => JSON.parse(JSON.stringify(app.profile)) as unknown,
     player: () => (app.game ? { x: app.game.s.p.x, y: app.game.s.p.y } : null),
     saveToSlot: (i) => app.saveToSlot(i),
+    endChapter: () => {
+      const g = app.game;
+      if (!g) return;
+      g.s.flags['lucien_sauve'] = true;
+      g.s.endT = 0.05;
+    },
   };
 }

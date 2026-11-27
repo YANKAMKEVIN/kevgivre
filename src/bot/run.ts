@@ -13,13 +13,16 @@ export interface RunResult {
 }
 
 /** Joue une partie complète sans affichage. */
-export function runBot(seed: number, difficulty: Difficulty, maxSeconds = 3 * 3600): RunResult {
+export function runBot(seed: number, difficulty: Difficulty, maxSeconds = 3 * 3600, stopAfterChapter1 = false): RunResult {
   const game = new Game(newGame(seed, difficulty));
   const bot = new Bot(game);
   let t = 0;
   try {
     while (t < maxSeconds) {
-      if (game.s.mode === 'ending') break;
+      if (game.s.mode === 'ending') {
+        if (game.s.chapter === 2 || stopAfterChapter1) break;
+        game.startChapter2();
+      }
       if (game.s.mode === 'dead')
         throw new Error(`Mort dans ${game.s.zone} à l'étape ${bot.index} (${JSON.stringify(bot.step)})`);
       const input = bot.think(SIM_DT);
@@ -30,5 +33,11 @@ export function runBot(seed: number, difficulty: Difficulty, maxSeconds = 3 * 36
   } catch (e) {
     return { ok: false, game, bot, error: (e as Error).message, simSeconds: t };
   }
-  return { ok: game.s.mode === 'ending', game, bot, simSeconds: t, error: game.s.mode === 'ending' ? undefined : 'temps écoulé' };
+  return {
+    ok: game.s.mode === 'ending' && (stopAfterChapter1 || game.s.chapter === 2),
+    game,
+    bot,
+    simSeconds: t,
+    error: game.s.mode === 'ending' ? undefined : 'temps écoulé',
+  };
 }

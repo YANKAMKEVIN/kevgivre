@@ -122,6 +122,8 @@ export class Renderer {
     for (const e of s.enemies[s.zone] ?? []) {
       if ((e.type === 'cristal' || e.type === 'mere') && e.mode !== 'dead')
         out.push({ x: e.x, y: e.y, r: e.type === 'mere' ? 5 : 2.6, power: 0.8, tint: '120,200,255', cacheKey: null });
+      if (e.type === 'docteur' && e.mode !== 'dead')
+        out.push({ x: e.x, y: e.y, r: 3.2, power: 0.85, tint: '150,215,255', cacheKey: null });
       if (e.type === 'chauffeur' && e.mode !== 'dead')
         out.push({ x: e.x, y: e.y, r: 2.5, power: 0.7, tint: '255,120,40', cacheKey: null });
     }

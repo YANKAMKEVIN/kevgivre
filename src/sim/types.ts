@@ -90,6 +90,8 @@ export interface GameState {
   seed: number;
   rng: number;
   difficulty: Difficulty;
+  /** Chapitre en cours : I (le sanatorium) ou II (la vallée). */
+  chapter: 1 | 2;
   mode: Mode;
   zone: ZoneId;
   p: Player;
@@ -143,4 +145,4 @@ export type GameEvent =
   | { t: 'boss'; name: string }
   | { t: 'revive'; x: number; y: number }
   | { t: 'death' }
-  | { t: 'ending'; good: boolean };
+  | { t: 'ending'; good: boolean; chapter: 1 | 2 };

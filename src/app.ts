@@ -4,8 +4,9 @@ import { FixedLoop } from './core/loop';
 import { InputState, type UiCommand } from './input/input';
 import { setupTouch } from './input/touch';
 import { Renderer } from './render/renderer';
+import { recordChapter1, recordFinal } from './save/progress';
 import { browserStorage, SaveStore, type Profile, type Settings } from './save/save';
-import { ENEMIES } from './sim/enemies';
+import { hasFlag } from './sim/world';
 import { Game } from './sim/game';
 import { computeRank } from './sim/rank';
 import { cloneState, newGame } from './sim/state';
@@ -13,22 +14,12 @@ import type { Difficulty, GameEvent } from './sim/types';
 import { clear, h } from './ui/dom';
 import { Hud } from './ui/hud';
 import { docReader, InventoryPanel, type InvTab } from './ui/inventory';
+import { chapter2Intro, chapterEndScreen, endingScreen } from './ui/endings';
 import { keypad, organ } from './ui/puzzles';
-import {
-  deathScreen,
-  difficultyScreen,
-  endingScreen,
-  galleryScreen,
-  loadScreen,
-  pauseMenu,
-  settingsScreen,
-  titleScreen,
-} from './ui/screens';
+import { deathScreen, difficultyScreen, galleryScreen, loadScreen, pauseMenu, settingsScreen, titleScreen } from './ui/screens';
 import { StovePanel } from './ui/stove';
 
 export type AppState = 'title' | 'playing' | 'overlay' | 'dead' | 'ending';
-
-const RANK_ORDER = ['S', 'A', 'B', 'C'];
 
 /** Chef d'orchestre : écrans, boucle de jeu, sauvegarde, son et entrées. */
 export class App {
@@ -318,7 +309,7 @@ export class App {
         this.sound.stinger('death');
         break;
       case 'ending':
-        this.finish(e.good);
+        this.finish(e.good, e.chapter);
         break;
       default:
         break;
@@ -446,32 +437,48 @@ export class App {
     );
   }
 
-  private finish(good: boolean): void {
+  private finish(good: boolean, chapter: 1 | 2): void {
     const g = this.game;
     if (!g) return;
     this.closeOverlay();
     this.setState('ending');
     this.sound.stinger('ending');
-    const rank = computeRank(g.s);
     const p = this.profile;
-    const unlocked = !p.unlocks.blizzard;
-    p.unlocks.blizzard = true;
-    if (good) p.endings.good = true;
-    else p.endings.bad = true;
-    const better =
-      !p.best ||
-      RANK_ORDER.indexOf(rank.letter) < RANK_ORDER.indexOf(p.best.rank) ||
-      (rank.letter === p.best.rank && g.s.time < p.best.time);
-    if (better) p.best = { rank: rank.letter, time: g.s.time, difficulty: g.s.difficulty };
-    p.suspend = null;
+    if (chapter === 1) {
+      const unlocked = recordChapter1(p, good);
+      this.persist();
+      if (this.bot) {
+        this.startChapter2();
+        return;
+      }
+      this.showScreen(
+        chapterEndScreen(
+          g.s,
+          good,
+          unlocked,
+          () => this.showScreen(chapter2Intro(hasFlag(g.s, 'lucien_sauve'), () => this.startChapter2())),
+          () => {
+            g.startChapter2();
+            g.drainEvents();
+            this.suspendGame();
+            this.showTitle();
+          },
+        ),
+      );
+      return;
+    }
+    const rank = computeRank(g.s);
+    recordFinal(p, g.s, rank, good);
     this.persist();
-    this.showScreen(endingScreen(g.s, good, rank, unlocked, () => this.showTitle()));
+    this.showScreen(endingScreen(g.s, good, rank, () => this.showTitle()));
   }
 
-  /** Nombre d'ennemis éveillés dans la zone (sert au débogage). */
-  awakeEnemies(): number {
+  /** Enchaîne sur le chapitre II avec la même partie. */
+  startChapter2(): void {
     const g = this.game;
-    if (!g) return 0;
-    return (g.s.enemies[g.s.zone] ?? []).filter((e) => e.mode !== 'dead' && e.mode !== 'dormant' && !ENEMIES[e.type].boss).length;
+    if (!g) return;
+    g.startChapter2();
+    for (const e of g.drainEvents()) this.onEvent(e);
+    this.begin(g);
   }
 }

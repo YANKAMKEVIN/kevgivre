@@ -77,6 +77,12 @@ export function killEnemy(ctx: Ctx, e: EnemyState, fire: boolean): void {
     ctx.emit({ t: 'msg', text: 'Le Chauffeur s’effondre dans un nuage de vapeur. Quelque chose brille sur le sol.' });
   }
   if (e.type === 'cristal') ctx.emit({ t: 'msg', text: 'Le cristal vole en éclats !' });
+  if (e.type === 'docteur') {
+    ctx.s.flags['docteur_mort'] = true;
+    ctx.s.endT = 4;
+    ctx.emit({ t: 'msg', text: 'Le docteur Vautrin s’effondre sur la glace. La fleur du lac se fend dans un long craquement.' });
+    for (const o of ctx.s.enemies[ctx.s.zone] ?? []) if (isAlive(o)) o.mode = 'burning';
+  }
   if (e.type === 'mere') {
     ctx.s.flags['mere_morte'] = true;
     ctx.s.endT = 4;

@@ -251,6 +251,6 @@ export class InventoryPanel {
         );
       grid.append(card);
     }
-    this.body.append(h('p.hint', {}, `${s.photos.length} / 7 photographies`), grid);
+    this.body.append(h('p.hint', {}, `${s.photos.length} / 12 photographies`), grid);
   }
 }

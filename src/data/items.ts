@@ -28,7 +28,12 @@ export type ItemId =
   | 'medaillon_lune'
   | 'medaillon_etoile'
   | 'sel_ardent'
-  | 'serum';
+  | 'serum'
+  | 'levier'
+  | 'cle_auberge'
+  | 'corde'
+  | 'dynamite'
+  | 'cle_barrage';
 
 export type ItemCategory = 'arme' | 'munition' | 'soin' | 'ressource' | 'cle' | 'special';
 
@@ -64,7 +69,9 @@ export type IconId =
   | 'cylinder'
   | 'medal'
   | 'salt'
-  | 'syringe';
+  | 'syringe'
+  | 'rope'
+  | 'dynamite';
 
 export const ITEMS: Record<ItemId, ItemDef> = {
   couteau: {
@@ -283,6 +290,46 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     stack: 1,
     tint: '#ffb35c',
     icon: 'syringe',
+  },
+  levier: {
+    name: 'Levier du treuil',
+    desc: 'Une barre d’acier coudée, gravée « Funiculaire du Vaurel ». Elle s’emboîte dans un treuil.',
+    cat: 'cle',
+    stack: 1,
+    tint: '#b9c3cb',
+    icon: 'crank',
+  },
+  cle_auberge: {
+    name: 'Clé de l’auberge',
+    desc: 'Une lourde clé de laiton attachée à un chamois de bois.',
+    cat: 'cle',
+    stack: 1,
+    tint: '#d8b45a',
+    icon: 'key',
+  },
+  corde: {
+    name: 'Corde de chanvre',
+    desc: 'Une longue corde neuve. Assez solide pour remplacer celle d’une cloche.',
+    cat: 'cle',
+    stack: 1,
+    tint: '#c9a46a',
+    icon: 'rope',
+  },
+  dynamite: {
+    name: 'Bâtons de dynamite',
+    desc: 'Trois bâtons de la mine, mèche courte. À manier avec respect.',
+    cat: 'cle',
+    stack: 1,
+    tint: '#c0392b',
+    icon: 'dynamite',
+  },
+  cle_barrage: {
+    name: 'Clé du barrage',
+    desc: 'Une clé plate d’acier, étiquetée « Crête — accès réservé ».',
+    cat: 'cle',
+    stack: 1,
+    tint: '#9fd6ff',
+    icon: 'key',
   },
 };
 

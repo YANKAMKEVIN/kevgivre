@@ -1,10 +1,42 @@
 import type { DocId } from '../data/documents';
 import type { ItemId } from '../data/items';
 
-export type ZoneId = 'cour' | 'pavillon' | 'soins' | 'enfants' | 'chaufferie' | 'chapelle' | 'labo' | 'coeur';
-export const ZONE_IDS: readonly ZoneId[] = ['cour', 'pavillon', 'soins', 'enfants', 'chaufferie', 'chapelle', 'labo', 'coeur'];
+export type ZoneId =
+  | 'cour'
+  | 'pavillon'
+  | 'soins'
+  | 'enfants'
+  | 'chaufferie'
+  | 'chapelle'
+  | 'labo'
+  | 'coeur'
+  | 'funiculaire'
+  | 'village'
+  | 'auberge'
+  | 'mine'
+  | 'centrale'
+  | 'barrage';
+export const ZONE_IDS: readonly ZoneId[] = [
+  'cour',
+  'pavillon',
+  'soins',
+  'enfants',
+  'chaufferie',
+  'chapelle',
+  'labo',
+  'coeur',
+  'funiculaire',
+  'village',
+  'auberge',
+  'mine',
+  'centrale',
+  'barrage',
+];
 
-export type EnemyType = 'gele' | 'rampant' | 'veilleur' | 'chauffeur' | 'mere' | 'cristal';
+/** Zones du chapitre II (la vallée). */
+export const CHAPTER2_ZONES: ReadonlySet<ZoneId> = new Set(['funiculaire', 'village', 'auberge', 'mine', 'centrale', 'barrage']);
+
+export type EnemyType = 'gele' | 'rampant' | 'veilleur' | 'chauffeur' | 'mere' | 'cristal' | 'loup' | 'docteur';
 
 /** Verrou d'une porte ou d'une sortie. */
 export type Lock = { key: ItemId } | { code: string } | { flags: readonly string[]; msg: string };

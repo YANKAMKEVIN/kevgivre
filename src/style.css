@@ -1255,3 +1255,10 @@ body.touch-on .hud-buttons [data-testid='pause'] {
 body.touch-on .prompt {
   bottom: calc(44% + var(--safe-b));
 }
+
+.chapter-tag {
+  font: 13px/1 var(--type);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--amber);
+}

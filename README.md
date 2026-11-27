@@ -4,22 +4,31 @@
 sanatorium où son petit frère Lucien a disparu. Une lanterne, quelques allumettes, un couteau de cuisine… et des
 patients que le givre a changés en autre chose.
 
+Deux chapitres qui se suivent dans la même partie :
+
+- **Chapitre I — Le sanatorium** : retrouver Lucien au cœur du glacier.
+- **Chapitre II — La vallée** : descendre par le funiculaire vers Saint-Aubin-du-Vaurel, où le givre a gagné le village,
+  la mine et la centrale du barrage, et arrêter le docteur Vautrin avant qu'il ne noie la vallée.
+
 Jouable sur ordinateur (clavier, souris, manette) et sur mobile (joystick et boutons tactiles).
 
 ## Le jeu
 
-- **8 zones** reliées entre elles : la cour d'honneur, le pavillon central, l'aile des soins, l'aile des enfants,
-  la chaufferie, la chapelle et sa crypte, le laboratoire, le cœur du glacier.
+- **14 zones** reliées entre elles. Chapitre I : la cour d'honneur, le pavillon central, l'aile des soins, l'aile des
+  enfants, la chaufferie, la chapelle et sa crypte, le laboratoire, le cœur du glacier. Chapitre II : la gare haute du
+  funiculaire, la place du village, l'auberge du Chamois, la mine Sainte-Barbe, la centrale, le barrage.
 - **Exploration à rebours** : clés, fusibles, manivelle, médaillons, portes à code ; on revient sans cesse sur ses pas.
 - **Énigmes** : codes cachés dans les documents (date de fondation, anniversaire, ordre des sujets), hymne à rejouer à l'orgue.
-- **28 documents** à lire (lettres, journaux du docteur Vautrin, rapports) et **7 photographies** à collectionner.
+- **39 documents** à lire (lettres, journaux du docteur Vautrin, rapports) et **12 photographies** à collectionner.
 - **Ressources rares** : munitions comptées, soins à combiner (compresse + alcool = pansement), huile de lanterne,
   inventaire limité (sacoches pour l'agrandir) et malles partagées.
 - **Le froid** monte dehors et dans les ailes mal chauffées ; les poêles réchauffent et servent de sauvegarde
   (une allumette par sauvegarde en Hiver et Blizzard).
 - **Ennemis** : les Gelés se relèvent plus forts s'ils ne sont pas brûlés, les Rampants bondissent, les Veilleurs aveugles
-  entendent chaque pas de course. Deux boss : le Chauffeur et la Mère Givre.
-- **Deux fins**, un rang de fin (S à C), la difficulté **Blizzard** à débloquer, une galerie (fins, photos, bestiaire).
+  entendent chaque pas de course, les loups givrés chassent en meute dans la vallée. Trois boss : le Chauffeur,
+  la Mère Givre et le docteur Vautrin.
+- **Quatre fins** (deux par chapitre : sauver Lucien, puis sonner le tocsin pour évacuer le village), un rang final
+  (S à C), la difficulté **Blizzard** à débloquer, une galerie (fins, photos, bestiaire).
 
 ### Commandes
 
@@ -51,9 +60,9 @@ npm run check      # types + lint + format + tests unitaires + build
 npm run e2e        # Playwright : bureau + mobile, parcours complet par le bot
 ```
 
-- **Tests unitaires** (Vitest) : cohérence des 8 cartes (accessibilité, clés, codes, sorties réciproques), inventaire,
+- **Tests unitaires** (Vitest) : cohérence des 14 cartes (accessibilité, clés, codes, sorties réciproques), inventaire,
   règles (froid, poêle, résurrection des Gelés, difficulté, mort et reprise, codes, orgue), sauvegarde (migrations,
-  corruption, copie de secours), et **campagne complète** jouée par le bot sur plusieurs graines et difficultés.
+  corruption, copie de secours), et **campagne complète des deux chapitres** jouée par le bot sur plusieurs graines et difficultés.
 - **Navigateur** : parcours d'interface sur bureau et sur téléphone, puis partie complète jusqu'à la fin par le bot.
 - **CI bloquante** : GitHub Pages n'est publié que si tout passe.
 

@@ -8,7 +8,7 @@
 import { isValidState } from '../sim/state';
 import type { Difficulty, GameState } from '../sim/types';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 export const SAVE_KEY = 'kevgivre.save';
 export const BACKUP_KEY = 'kevgivre.save.bak';
 export const SLOT_COUNT = 3;
@@ -38,7 +38,8 @@ export interface Profile {
   /** Partie mise en veille quand l'application passe en arrière-plan (reprise unique). */
   suspend: SlotData | null;
   unlocks: { blizzard: boolean };
-  endings: { good: boolean; bad: boolean };
+  /** Fins vues : chapitre I (aube / givre) et chapitre II (vallée sauvée / vallée perdue). */
+  endings: { good: boolean; bad: boolean; valleyGood: boolean; valleyBad: boolean };
   best: BestRun | null;
   /** Photographies vues sur l'ensemble des parties (galerie). */
   photos: number[];
@@ -63,7 +64,7 @@ export const defaultProfile = (now = 0): Profile => ({
   slots: [null, null, null],
   suspend: null,
   unlocks: { blizzard: false },
-  endings: { good: false, bad: false },
+  endings: { good: false, bad: false, valleyGood: false, valleyBad: false },
   best: null,
   photos: [],
   createdAt: now,
@@ -95,6 +96,22 @@ export const MIGRATIONS: Record<number, Migration> = {
       best: null,
       photos: [],
       createdAt: 0,
+    };
+  },
+  // v2 → v3 : ajout du chapitre II (champ `chapter` des parties, fins de la vallée).
+  2: (old) => {
+    const withChapter = (slot: unknown): unknown => {
+      if (!slot || typeof slot !== 'object') return slot;
+      const sl = slot as Record<string, unknown>;
+      if (!sl.state || typeof sl.state !== 'object') return slot;
+      return { ...sl, state: { chapter: 1, ...(sl.state as Record<string, unknown>) } };
+    };
+    const endings = old.endings && typeof old.endings === 'object' ? old.endings : {};
+    return {
+      ...old,
+      slots: Array.isArray(old.slots) ? old.slots.map(withChapter) : [],
+      suspend: withChapter(old.suspend),
+      endings: { valleyGood: false, valleyBad: false, ...endings },
     };
   },
 };
@@ -140,10 +157,15 @@ export function sanitize(raw: unknown): Profile {
     slots,
     suspend: sanitizeSlot(r.suspend),
     unlocks: { blizzard: bool(un.blizzard, false) },
-    endings: { good: bool(en.good, false), bad: bool(en.bad, false) },
+    endings: {
+      good: bool(en.good, false),
+      bad: bool(en.bad, false),
+      valleyGood: bool(en.valleyGood, false),
+      valleyBad: bool(en.valleyBad, false),
+    },
     best,
     photos: Array.isArray(r.photos)
-      ? [...new Set(r.photos.filter((x): x is number => Number.isInteger(x) && x >= 1 && x <= 7))]
+      ? [...new Set(r.photos.filter((x): x is number => Number.isInteger(x) && x >= 1 && x <= 12))]
       : [],
     createdAt: num(r.createdAt, 0, Number.MAX_SAFE_INTEGER, 0),
   };

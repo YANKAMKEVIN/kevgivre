@@ -20,6 +20,7 @@ export function newGame(seed: number, difficulty: Difficulty): GameState {
     seed,
     rng: seed >>> 0 || 1,
     difficulty,
+    chapter: 1,
     mode: 'playing',
     zone: START_ZONE,
     p: {
@@ -75,5 +76,6 @@ export function isValidState(v: unknown): v is GameState {
   if (!s.flags || typeof s.flags !== 'object' || !s.taken || typeof s.taken !== 'object') return false;
   if (!Array.isArray(s.docs) || !s.docs.every((d) => d in DOCS)) return false;
   if (!['veilleuse', 'hiver', 'blizzard'].includes(s.difficulty as string)) return false;
+  if (s.chapter !== 1 && s.chapter !== 2) return false;
   return true;
 }

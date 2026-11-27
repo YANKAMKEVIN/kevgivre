@@ -69,7 +69,7 @@ test('titre → difficulté → partie, inventaire, documents, carte, pause', as
   expect(errors).toEqual([]);
 });
 
-test('parcours complet : le bot finit le jeu, fin et rang affichés, profil sauvegardé', async ({ page }, info) => {
+test('parcours complet : le bot finit les deux chapitres, fin et rang affichés, profil sauvegardé', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'Parcours complet joué une fois, sur desktop');
   test.setTimeout(900_000);
   const errors = watchErrors(page);
@@ -85,6 +85,7 @@ test('parcours complet : le bot finit le jeu, fin et rang affichés, profil sauv
     polling: 500,
   });
   expect(await state(page)).toBe('ending');
+  expect((await page.evaluate(() => window.__kev!.status()))?.chapter).toBe(2);
   await expect(page.locator('[data-screen=ending]')).toHaveAttribute('data-good', '1');
   await expect(page.getByTestId('rank')).toBeVisible();
   await page.screenshot({ path: info.outputPath('fin.png') });
@@ -92,15 +93,40 @@ test('parcours complet : le bot finit le jeu, fin et rang affichés, profil sauv
   await page.reload();
   const profile = (await page.evaluate(() => window.__kev!.profile())) as {
     unlocks: { blizzard: boolean };
-    endings: { good: boolean };
+    endings: { good: boolean; valleyGood: boolean };
     photos: number[];
   };
   expect(profile.unlocks.blizzard).toBe(true);
   expect(profile.endings.good).toBe(true);
-  expect(profile.photos.length).toBe(7);
+  expect(profile.endings.valleyGood).toBe(true);
+  expect(profile.photos.length).toBe(12);
   await expect(page.getByTestId('load')).toBeEnabled();
   await page.getByTestId('new-game').click();
   await expect(page.getByTestId('diff-blizzard')).toBeEnabled();
+  expect(errors).toEqual([]);
+});
+
+test('fin du chapitre I : écran de transition puis chapitre II dans la vallée', async ({ page }, info) => {
+  const errors = watchErrors(page);
+  await page.goto('/');
+  await page.evaluate(() => {
+    window.__kev!.start('hiver', 5);
+    window.__kev!.endChapter();
+  });
+  await expect(page.getByTestId('chapter2')).toBeVisible();
+  await page.screenshot({ path: info.outputPath('fin-chapitre1.png') });
+  await page.getByTestId('chapter2').click();
+  await expect(page.getByTestId('chapter2-go')).toBeVisible();
+  await page.screenshot({ path: info.outputPath('intro-chapitre2.png') });
+  await page.getByTestId('chapter2-go').click();
+  await page.waitForFunction(() => window.__kev!.state() === 'playing');
+  const st = await page.evaluate(() => window.__kev!.status());
+  expect(st?.chapter).toBe(2);
+  expect(st?.zone).toBe('funiculaire');
+  const profile = (await page.evaluate(() => window.__kev!.profile())) as { endings: { good: boolean } };
+  expect(profile.endings.good).toBe(true);
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: info.outputPath('funiculaire.png') });
   expect(errors).toEqual([]);
 });
 
