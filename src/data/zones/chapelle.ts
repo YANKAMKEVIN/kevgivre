@@ -39,7 +39,13 @@ export const CHAPELLE: ZoneDef = {
   ],
   legend: {
     z: { k: 'exit', to: 'pavillon', at: 'c', label: 'Retour au pavillon' },
-    x: { k: 'exit', to: 'labo', at: 'z', label: 'Porte blindée du laboratoire', lock: { flags: ['courant'], msg: 'Une porte blindée électrique. Aucun courant n’y arrive.' } },
+    x: {
+      k: 'exit',
+      to: 'labo',
+      at: 'z',
+      label: 'Porte blindée du laboratoire',
+      lock: { flags: ['courant'], msg: 'Une porte blindée électrique. Aucun courant n’y arrive.' },
+    },
     m: { k: 'doc', doc: 'mot_agathe_2' },
     g: { k: 'door', lock: { key: 'cle_crypte' } },
     '5': { k: 'enemy', e: 'veilleur' },

@@ -34,7 +34,7 @@ export const TILE_CHARS: Readonly<Record<string, T>> = {
   '=': T.Wood,
   '~': T.Snow,
   '^': T.Ice,
-  '_': T.Carpet,
+  _: T.Carpet,
   '+': T.Doorway,
   B: T.Bed,
   T: T.Table,

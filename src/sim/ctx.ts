@@ -29,4 +29,14 @@ export interface Input {
   flare: boolean;
 }
 
-export const NO_INPUT: Input = { mx: 0, my: 0, run: false, aim: false, aimAngle: null, fire: false, interact: false, reload: false, flare: false };
+export const NO_INPUT: Input = {
+  mx: 0,
+  my: 0,
+  run: false,
+  aim: false,
+  aimAngle: null,
+  fire: false,
+  interact: false,
+  reload: false,
+  flare: false,
+};

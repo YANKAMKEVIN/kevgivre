@@ -1,0 +1,113 @@
+import { expect, test, type Page } from '@playwright/test';
+
+import type {} from '../src/debug';
+
+function watchErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => {
+    if (m.type() === 'error' && !m.text().includes('fonts.g') && !m.text().includes('art/')) errors.push(m.text());
+  });
+  return errors;
+}
+
+const state = (page: Page): Promise<string> => page.evaluate(() => window.__kev!.state());
+
+test('titre → difficulté → partie, inventaire, documents, carte, pause', async ({ page }, info) => {
+  const errors = watchErrors(page);
+  await page.goto('/');
+  await expect(page.locator('.logo')).toHaveText('Kevgivre');
+  await expect(page.getByTestId('load')).toBeDisabled();
+  await page.screenshot({ path: info.outputPath('titre.png') });
+  await page.getByTestId('new-game').click();
+  await expect(page.getByTestId('diff-blizzard')).toBeDisabled();
+  await page.getByTestId('diff-hiver').click();
+  expect(await state(page)).toBe('playing');
+  await expect(page.getByTestId('hp')).toHaveText('Bien');
+  const before = await page.evaluate(() => window.__kev!.player()!);
+  if (info.project.name === 'mobile') {
+    await expect(page.getByTestId('btn-action')).toBeVisible();
+    const zone = await page.getByTestId('stick-zone').boundingBox();
+    const x = zone!.x + 90;
+    const y = zone!.y + zone!.height * 0.6;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y - 50, { steps: 5 });
+    await page.waitForTimeout(800);
+    await page.mouse.up();
+    await page.getByTestId('btn-bag').click();
+  } else {
+    await page.keyboard.down('KeyW');
+    await page.waitForTimeout(800);
+    await page.keyboard.up('KeyW');
+    await page.keyboard.press('Tab');
+  }
+  const after = await page.evaluate(() => window.__kev!.player()!);
+  expect(after.y).toBeLessThan(before.y - 0.5);
+  await page.screenshot({ path: info.outputPath('partie.png') });
+  await expect(page.getByTestId('inventory')).toBeVisible();
+  expect(await state(page)).toBe('overlay');
+  await page.getByTestId('inv-slot-1').click();
+  await expect(page.getByTestId('item-detail')).toContainText('Compresse');
+  await page.getByTestId('tab-documents').click();
+  await page.getByTestId('doc-lettre_lucien').click();
+  await expect(page.getByTestId('doc-reader')).toContainText('Lucien');
+  await page.getByTestId('tab-carte').click();
+  await expect(page.getByTestId('map-canvas')).toBeVisible();
+  await page.getByTestId('close').click();
+  expect(await state(page)).toBe('playing');
+  await page.getByTestId('pause').click();
+  await expect(page.getByTestId('pause-menu')).toBeVisible();
+  await page.getByTestId('resume').click();
+  expect(await state(page)).toBe('playing');
+  // Quitter met la partie en veille, « Reprendre » la rend.
+  await page.getByTestId('pause').click();
+  await page.getByTestId('quit').click();
+  await expect(page.getByTestId('continue')).toBeVisible();
+  await page.getByTestId('continue').click();
+  expect(await state(page)).toBe('playing');
+  expect(errors).toEqual([]);
+});
+
+test('parcours complet : le bot finit le jeu, fin et rang affichés, profil sauvegardé', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'Parcours complet joué une fois, sur desktop');
+  test.setTimeout(900_000);
+  const errors = watchErrors(page);
+  await page.goto('/');
+  await page.evaluate(() => {
+    window.__kev!.start('veilleuse', 1);
+    window.__kev!.bot(true, 40);
+  });
+  // Une sauvegarde au poêle, comme un joueur prudent.
+  await page.evaluate(() => window.__kev!.saveToSlot(0));
+  await page.waitForFunction(() => ['ending', 'dead'].includes(window.__kev!.state()), undefined, {
+    timeout: 840_000,
+    polling: 500,
+  });
+  expect(await state(page)).toBe('ending');
+  await expect(page.locator('[data-screen=ending]')).toHaveAttribute('data-good', '1');
+  await expect(page.getByTestId('rank')).toBeVisible();
+  await page.screenshot({ path: info.outputPath('fin.png') });
+  await page.getByTestId('ending-done').click();
+  await page.reload();
+  const profile = (await page.evaluate(() => window.__kev!.profile())) as {
+    unlocks: { blizzard: boolean };
+    endings: { good: boolean };
+    photos: number[];
+  };
+  expect(profile.unlocks.blizzard).toBe(true);
+  expect(profile.endings.good).toBe(true);
+  expect(profile.photos.length).toBe(7);
+  await expect(page.getByTestId('load')).toBeEnabled();
+  await page.getByTestId('new-game').click();
+  await expect(page.getByTestId('diff-blizzard')).toBeEnabled();
+  expect(errors).toEqual([]);
+});
+
+test('une sauvegarde corrompue ne casse pas le jeu', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('kevgivre.save', '{corrompu'));
+  const errors = watchErrors(page);
+  await page.goto('/');
+  await expect(page.getByTestId('new-game')).toBeVisible();
+  expect(errors).toEqual([]);
+});

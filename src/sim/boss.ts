@@ -108,7 +108,15 @@ function stepMere(ctx: Ctx, e: EnemyState, dt: number): void {
     const n = ring ? 12 : rage ? 7 : 5;
     for (let i = 0; i < n; i++) {
       const a = ring ? (i / n) * Math.PI * 2 : e.angle + (i - (n - 1) / 2) * 0.22;
-      ctx.s.projectiles.push({ kind: 'shard', x: e.x + Math.cos(a) * 1.3, y: e.y + Math.sin(a) * 1.3, vx: Math.cos(a) * 5, vy: Math.sin(a) * 5, ttl: 3, dmg: 14 });
+      ctx.s.projectiles.push({
+        kind: 'shard',
+        x: e.x + Math.cos(a) * 1.3,
+        y: e.y + Math.sin(a) * 1.3,
+        vx: Math.cos(a) * 5,
+        vy: Math.sin(a) * 5,
+        ttl: 3,
+        dmg: 14,
+      });
     }
     ctx.emit({ t: 'enemyAttack', enemy: 'mere' });
   }

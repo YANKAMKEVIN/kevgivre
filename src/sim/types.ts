@@ -37,7 +37,8 @@ export interface Player {
   ky: number;
 }
 
-export type EnemyMode = 'dormant' | 'idle' | 'chase' | 'search' | 'windup' | 'strike' | 'charge' | 'stun' | 'down' | 'burning' | 'dead';
+export type EnemyMode =
+  'dormant' | 'idle' | 'chase' | 'search' | 'windup' | 'strike' | 'charge' | 'stun' | 'down' | 'burning' | 'dead';
 
 export interface EnemyState {
   /** Clé de l'entité d'origine (« zone:ancre »), ou clé générée pour les invocations. */

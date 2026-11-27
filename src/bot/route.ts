@@ -59,7 +59,7 @@ export const ROUTE: readonly Step[] = [
   { do: 'stove', zone: 'chaufferie', ch: 's', take: ['fusil', 'cartouches'] },
   { do: 'goto', zone: 'chaufferie', x: 27, y: 12 },
   { do: 'boss', zone: 'chaufferie', flag: 'chauffeur_mort' },
-  ...g('chaufferie', 'm'),
+  ...g('chaufferie', 'm', 'o'),
   { do: 'exit', zone: 'chaufferie', ch: 'z' },
   ...g('pavillon', 'w'),
   // Chapelle, clocher, crypte.

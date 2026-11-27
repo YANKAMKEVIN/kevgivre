@@ -21,12 +21,14 @@ export function lightRadius(oil: number): number {
 export function nearHeat(ctx: Ctx): boolean {
   const p = ctx.s.p;
   for (const e of ctx.zone.ents) {
-    if ((e.def.k === 'stove' || e.def.k === 'brazier') && entActive(ctx.s, e) && dist(p.x, p.y, e.x + 0.5, e.y + 0.5) < 3.2) return true;
+    if ((e.def.k === 'stove' || e.def.k === 'brazier') && entActive(ctx.s, e) && dist(p.x, p.y, e.x + 0.5, e.y + 0.5) < 3.2)
+      return true;
   }
   if (ctx.zone.id === 'chaufferie') {
     const tx = Math.floor(p.x);
     const ty = Math.floor(p.y);
-    for (let y = ty - 2; y <= ty + 2; y++) for (let x = tx - 2; x <= tx + 2; x++) if (ctx.zone.tile(x, y) === T.Machine) return true;
+    for (let y = ty - 2; y <= ty + 2; y++)
+      for (let x = tx - 2; x <= tx + 2; x++) if (ctx.zone.tile(x, y) === T.Machine) return true;
   }
   return false;
 }

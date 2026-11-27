@@ -1,5 +1,5 @@
 import { dist } from '../core/math';
-import { HEALS, ITEMS, WEAPONS, type ItemId, type WeaponId } from '../data/items';
+import { HEALS, WEAPONS, type WeaponId } from '../data/items';
 import type { Input } from '../sim/ctx';
 import { ENEMIES, isAlive } from '../sim/enemies';
 import type { Game } from '../sim/game';
@@ -9,10 +9,8 @@ import { circleBlocked } from '../sim/physics';
 import type { EnemyState } from '../sim/types';
 import { entActive, entSolid, lineOfSight, lockOpen } from '../sim/world';
 import type { Ent } from '../world/zone';
+import { makeRoom, manageChest } from './chest';
 import { ROUTE, type Step } from './route';
-
-/** Objets que le bot range en priorité dans la malle quand la place manque. */
-const STASH_ORDER: readonly ItemId[] = ['alcool', 'cartouches', 'fusil', 'fusee', 'compresse'];
 
 /**
  * Bot qui joue la partie complète en suivant ROUTE : navigation A*, combat, soins,
@@ -56,7 +54,17 @@ export class Bot {
   think(dt: number): Input {
     const g = this.game;
     const s = g.s;
-    const input: Input = { mx: 0, my: 0, run: false, aim: false, aimAngle: null, fire: false, interact: false, reload: false, flare: false };
+    const input: Input = {
+      mx: 0,
+      my: 0,
+      run: false,
+      aim: false,
+      aimAngle: null,
+      fire: false,
+      interact: false,
+      reload: false,
+      flare: false,
+    };
     if (s.mode !== 'playing') return input;
     this.interactCd = Math.max(0, this.interactCd - dt);
     this.upkeep();
@@ -76,14 +84,15 @@ export class Bot {
       const stove = this.game.zone.ents.find((x) => x.def.k === 'stove');
       if (!stove) this.stashTrip = false;
       else if (this.navigate(stove.x, stove.y, true, input, dt)) {
-        this.manageChest([]);
+        manageChest(this.game, []);
         this.stashTrip = false;
         this.path = [];
         this.pathFor = '';
       }
       return input;
     }
-    if (step.do !== 'combine' && s.zone !== step.zone) throw new Error(`Bot hors zone : attendu ${step.zone}, dans ${s.zone} (étape ${this.index})`);
+    if (step.do !== 'combine' && s.zone !== step.zone)
+      throw new Error(`Bot hors zone : attendu ${step.zone}, dans ${s.zone} (étape ${this.index})`);
     this.runStep(step, input, dt);
     return input;
   }
@@ -226,8 +235,12 @@ export class Bot {
     const big = ENEMIES[e.type].boss || e.type === 'veilleur' || e.type === 'cristal';
     if (e.type === 'cristal' && (ammo('fusil') + ammo('revolver') < 30 || !hasW('fusil'))) return 'couteau';
     if (hasW('fusil') && ammo('fusil') > 0 && (d < 4 || (big && d < 5.5))) return 'fusil';
-    const crowd = (s.enemies[s.zone] ?? []).filter((o) => isAlive(o) && o.mode !== 'dormant' && dist(o.x, o.y, s.p.x, s.p.y) < 6).length;
-    const knifeOk = (e.type === 'gele' && !e.revived && crowd <= 1 && s.p.hp > 45) || (e.type === 'cristal' && ammo('fusil') + ammo('revolver') < 30);
+    const crowd = (s.enemies[s.zone] ?? []).filter(
+      (o) => isAlive(o) && o.mode !== 'dormant' && dist(o.x, o.y, s.p.x, s.p.y) < 6,
+    ).length;
+    const knifeOk =
+      (e.type === 'gele' && !e.revived && crowd <= 1 && s.p.hp > 45) ||
+      (e.type === 'cristal' && ammo('fusil') + ammo('revolver') < 30);
     if (hasW('revolver') && ammo('revolver') > 0 && !knifeOk) return 'revolver';
     if (hasW('fusil') && ammo('fusil') > 0 && big) return 'fusil';
     return 'couteau';
@@ -262,7 +275,12 @@ export class Bot {
       this.moveToward(e.x, e.y, input);
       return;
     }
-    if (count(g.s.inv, 'fusee') > 0 && (e.type === 'mere' || (e.type === 'chauffeur' && e.mode === 'stun')) && d < 6.5 && p.cooldown <= 0) {
+    if (
+      count(g.s.inv, 'fusee') > 0 &&
+      (e.type === 'mere' || (e.type === 'chauffeur' && e.mode === 'stun')) &&
+      d < 6.5 &&
+      p.cooldown <= 0
+    ) {
       p.angle = a;
       input.flare = true;
       return;
@@ -409,7 +427,7 @@ export class Bot {
       g.playOrgan(['do', 'mi', 'sol', 'la', 'sol', 'mi']);
       this.advance();
     } else if (step.do === 'stove') {
-      this.manageChest(step.take ?? []);
+      manageChest(this.game, step.take ?? []);
       g.payForSave();
       this.advance();
     } else if (this.stepDone(e)) {
@@ -417,49 +435,11 @@ export class Bot {
     } else if (events.some((x) => x.t === 'msg' && x.text.startsWith('Pas assez de place'))) {
       this.log.push(`Place manquante pour ${e.key}`);
       if (g.zone.ents.some((x) => x.def.k === 'stove')) this.stashTrip = true;
-      else this.makeRoom();
+      else makeRoom(this.game);
     }
     if (this.tries > 12) {
       const last = g.events.filter((x) => x.t === 'msg').slice(-3);
       throw new Error(`Bot bloqué sur ${step.do} ${step.zone}:${'ch' in step ? step.ch : ''} — ${JSON.stringify(last)}`);
-    }
-  }
-
-  /** Libère une case en abandonnant l'objet le moins utile (dernier recours, hors poêle). */
-  private makeRoom(): void {
-    const g = this.game;
-    if (g.s.inv.some((x) => x.id === 'compresse') && g.s.p.hp < 100) {
-      g.useItem(g.s.inv.findIndex((x) => x.id === 'compresse'));
-      return;
-    }
-    for (const id of ['alcool', 'huile', 'compresse'] as const) {
-      const i = g.s.inv.findIndex((x) => x.id === id);
-      if (i >= 0) {
-        if (id === 'huile' && g.s.p.oil < 90) g.useItem(i);
-        else if (id === 'compresse' && g.s.p.hp < 100) g.useItem(i);
-        else g.discard(i);
-        return;
-      }
-    }
-  }
-
-  private manageChest(take: readonly ItemId[]): void {
-    const g = this.game;
-    const s = g.s;
-    for (const id of take) {
-      const i = s.chest.findIndex((x) => x.id === id);
-      if (i >= 0) g.fromChest(i);
-    }
-    // Piles en double (huile, balles…) : on garde la première.
-    for (let i = s.inv.length - 1; i >= 0; i--) {
-      const id = s.inv[i]!.id;
-      if (s.inv.findIndex((x) => x.id === id) < i) g.toChest(i);
-    }
-    let guard = 0;
-    while (s.cap - s.inv.length < 4 && guard++ < 10) {
-      const id = STASH_ORDER.find((x) => !take.includes(x) && s.inv.some((y) => y.id === x) && (ITEMS[x].cat !== 'arme' || s.p.weapon !== x));
-      if (!id) break;
-      g.toChest(s.inv.findIndex((x) => x.id === id));
     }
   }
 

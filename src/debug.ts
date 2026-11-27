@@ -1,0 +1,48 @@
+import type { App } from './app';
+import { Bot } from './bot/bot';
+import type { Difficulty } from './sim/types';
+
+declare global {
+  interface Window {
+    __kev?: KevApi;
+  }
+}
+
+/** API de test exposée à Playwright : pilotage du bot et lecture de l'état. */
+export interface KevApi {
+  state(): string;
+  start(difficulty: Difficulty, seed?: number): void;
+  bot(on: boolean, speed?: number): void;
+  status(): { mode: string; zone: string; time: number; hp: number; docs: number; photos: number; step: number } | null;
+  profile(): unknown;
+  player(): { x: number; y: number } | null;
+  saveToSlot(i: number): boolean;
+}
+
+export function installDebugApi(app: App): void {
+  window.__kev = {
+    state: () => app.state,
+    start: (d, seed) => app.newGame(d, seed),
+    bot: (on, speed = 1) => {
+      if (!on || !app.game) app.bot = null;
+      else if (!app.bot) app.bot = new Bot(app.game);
+      app.loop.speed = on ? speed : 1;
+    },
+    status: () => {
+      const g = app.game;
+      if (!g) return null;
+      return {
+        mode: g.s.mode,
+        zone: g.s.zone,
+        time: g.s.time,
+        hp: g.s.p.hp,
+        docs: g.s.docs.length,
+        photos: g.s.photos.length,
+        step: app.bot?.index ?? -1,
+      };
+    },
+    profile: () => JSON.parse(JSON.stringify(app.profile)) as unknown,
+    player: () => (app.game ? { x: app.game.s.p.x, y: app.game.s.p.y } : null),
+    saveToSlot: (i) => app.saveToSlot(i),
+  };
+}

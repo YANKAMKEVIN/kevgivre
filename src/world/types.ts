@@ -7,10 +7,7 @@ export const ZONE_IDS: readonly ZoneId[] = ['cour', 'pavillon', 'soins', 'enfant
 export type EnemyType = 'gele' | 'rampant' | 'veilleur' | 'chauffeur' | 'mere' | 'cristal';
 
 /** Verrou d'une porte ou d'une sortie. */
-export type Lock =
-  | { key: ItemId }
-  | { code: string }
-  | { flags: readonly string[]; msg: string };
+export type Lock = { key: ItemId } | { code: string } | { flags: readonly string[]; msg: string };
 
 interface Cond {
   /** L'entité n'existe que si ce drapeau est levé. */

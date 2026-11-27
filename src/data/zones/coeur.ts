@@ -47,7 +47,12 @@ export const COEUR: ZoneDef = {
     b: { k: 'item', item: 'balles', n: 15 },
     f: { k: 'item', item: 'fusee', n: 2 },
     g: { k: 'item', item: 'cartouches', n: 4 },
-    t: { k: 'trigger', flag: 'mere_eveil', r: 2.2, msg: 'La colonne de cristal s’ouvre comme une paupière. La Mère Givre vous a vue.' },
+    t: {
+      k: 'trigger',
+      flag: 'mere_eveil',
+      r: 2.2,
+      msg: 'La colonne de cristal s’ouvre comme une paupière. La Mère Givre vous a vue.',
+    },
     m: { k: 'enemy', e: 'mere', needs: 'mere_eveil' },
     '1': { k: 'enemy', e: 'cristal' },
     '2': { k: 'enemy', e: 'cristal' },

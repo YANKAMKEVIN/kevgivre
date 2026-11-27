@@ -2,7 +2,7 @@
   "name": "kevgivre",
   "version": "1.0.0",
   "private": true,
-  "description": "Kevombre — survival horror (web, desktop et mobile)",
+  "description": "Kevgivre — survival horror (web, desktop et mobile)",
   "type": "module",
   "scripts": {
     "dev": "vite",

@@ -108,7 +108,10 @@ function tryLock(ctx: Ctx, e: Ent, lock: Lock | undefined): boolean {
       return true;
     }
     ctx.emit({ t: 'locked' });
-    ctx.emit({ t: 'msg', text: lock.key === 'manivelle' ? 'Un rideau de fer. Il faudrait une manivelle.' : 'C’est fermé à clé.' });
+    ctx.emit({
+      t: 'msg',
+      text: lock.key === 'manivelle' ? 'Un rideau de fer. Il faudrait une manivelle.' : 'C’est fermé à clé.',
+    });
     return false;
   }
   if ('code' in lock) {

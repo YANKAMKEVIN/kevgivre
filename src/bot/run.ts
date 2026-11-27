@@ -20,7 +20,8 @@ export function runBot(seed: number, difficulty: Difficulty, maxSeconds = 3 * 36
   try {
     while (t < maxSeconds) {
       if (game.s.mode === 'ending') break;
-      if (game.s.mode === 'dead') throw new Error(`Mort dans ${game.s.zone} à l'étape ${bot.index} (${JSON.stringify(bot.step)})`);
+      if (game.s.mode === 'dead')
+        throw new Error(`Mort dans ${game.s.zone} à l'étape ${bot.index} (${JSON.stringify(bot.step)})`);
       const input = bot.think(SIM_DT);
       game.step(SIM_DT, input);
       game.drainEvents();
