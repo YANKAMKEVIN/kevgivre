@@ -5,7 +5,7 @@
  * - copie de secours écrite avant chaque sauvegarde, relue si la principale est abîmée ;
  * - validation stricte : une donnée invalide est corrigée ou ignorée, jamais fatale.
  */
-import { isValidState } from '../sim/state';
+import { repairState } from '../sim/state';
 import type { Difficulty, GameState } from '../sim/types';
 
 export const SAVE_VERSION = 3;
@@ -123,8 +123,9 @@ const bool = (v: unknown, d: boolean): boolean => (typeof v === 'boolean' ? v : 
 function sanitizeSlot(v: unknown): SlotData | null {
   if (!v || typeof v !== 'object') return null;
   const r = v as Record<string, unknown>;
-  if (!isValidState(r.state)) return null;
-  return { state: r.state, savedAt: num(r.savedAt, 0, Number.MAX_SAFE_INTEGER, 0) };
+  const state = repairState(r.state);
+  if (!state) return null;
+  return { state, savedAt: num(r.savedAt, 0, Number.MAX_SAFE_INTEGER, 0) };
 }
 
 /** Valide et normalise des données quelconques en Profile. */
@@ -196,15 +197,21 @@ export function decode(text: string | null): Profile | null {
   } catch {
     return null;
   }
+  // Une somme de contrôle juste ne garantit pas un contenu sain (sauvegarde écrite par une version boguée).
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
   let v = e.v;
   let obj = data as Record<string, unknown>;
-  while (v < SAVE_VERSION) {
-    const m = MIGRATIONS[v];
-    if (!m) return null;
-    obj = m(obj);
-    v++;
+  try {
+    while (v < SAVE_VERSION) {
+      const m = MIGRATIONS[v];
+      if (!m) return null;
+      obj = m(obj);
+      v++;
+    }
+    return sanitize(obj);
+  } catch {
+    return null;
   }
-  return sanitize(obj);
 }
 
 export class SaveStore {

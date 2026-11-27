@@ -1,7 +1,8 @@
 import { DOCS } from '../data/documents';
-import type { ItemId } from '../data/items';
+import { ITEMS, WEAPONS, type ItemId } from '../data/items';
+import { PHOTO_COUNT } from '../data/photos';
 import { ZONE_IDS, type ZoneId } from '../world/types';
-import { BASE_CAPACITY } from './inventory';
+import { BASE_CAPACITY, MAX_CAPACITY } from './inventory';
 import type { Difficulty, GameState } from './types';
 import { getZone } from './world';
 
@@ -65,17 +66,78 @@ export function newGame(seed: number, difficulty: Difficulty): GameState {
 
 export const cloneState = (s: GameState): GameState => JSON.parse(JSON.stringify(s)) as GameState;
 
+const isNum = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
+const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
+
+/** Une case d'inventaire valide : objet connu, quantité entière entre 1 et la taille de pile. */
+function isValidSlot(v: unknown): boolean {
+  if (!isObj(v)) return false;
+  const def = ITEMS[v.id as ItemId];
+  return !!def && Number.isInteger(v.n) && (v.n as number) >= 1 && (v.n as number) <= def.stack;
+}
+
 /** Vérifie qu'un objet a la forme d'un GameState jouable (validation de sauvegarde). */
 export function isValidState(v: unknown): v is GameState {
-  if (!v || typeof v !== 'object') return false;
+  if (!isObj(v)) return false;
   const s = v as Partial<GameState>;
-  const num = (x: unknown): boolean => typeof x === 'number' && Number.isFinite(x);
   if (!ZONE_IDS.includes(s.zone as ZoneId)) return false;
-  if (!s.p || !num(s.p.x) || !num(s.p.y) || !num(s.p.hp)) return false;
-  if (!Array.isArray(s.inv) || !Array.isArray(s.chest) || !num(s.cap)) return false;
-  if (!s.flags || typeof s.flags !== 'object' || !s.taken || typeof s.taken !== 'object') return false;
+  if (!isObj(s.p) || !isNum(s.p.x) || !isNum(s.p.y) || !isNum(s.p.hp)) return false;
+  if (!isNum(s.p.angle) || !isNum(s.p.cold) || !isNum(s.p.oil)) return false;
+  if (!(s.p.weapon in WEAPONS) || !isObj(s.p.mag)) return false;
+  if (!Array.isArray(s.inv) || !s.inv.every(isValidSlot)) return false;
+  if (!Array.isArray(s.chest) || !s.chest.every(isValidSlot)) return false;
+  if (!isNum(s.cap) || s.cap < BASE_CAPACITY || s.cap > MAX_CAPACITY) return false;
+  if (!isObj(s.flags) || !isObj(s.taken)) return false;
   if (!Array.isArray(s.docs) || !s.docs.every((d) => d in DOCS)) return false;
+  if (!Array.isArray(s.photos) || !isObj(s.enemies) || !isObj(s.explored)) return false;
+  if (!Array.isArray(s.projectiles) || !Array.isArray(s.fires)) return false;
+  if (!isNum(s.time) || !isNum(s.rng) || !isNum(s.seed)) return false;
   if (!['veilleuse', 'hiver', 'blizzard'].includes(s.difficulty as string)) return false;
+  if (!['playing', 'dead', 'ending'].includes(s.mode as string)) return false;
   if (s.chapter !== 1 && s.chapter !== 2) return false;
   return true;
+}
+
+/**
+ * Répare ce qui peut l'être dans une partie relue (champs secondaires manquants,
+ * objets inconnus, valeurs hors bornes) sans jamais inventer de progression.
+ * Renvoie null si la partie est irrécupérable (zone ou position inconnues…).
+ */
+export function repairState(v: unknown): GameState | null {
+  if (!isObj(v) || !isObj(v.p)) return null;
+  const r = { ...v } as Record<string, unknown>;
+  const p = { ...(v.p as Record<string, unknown>) };
+  const num = (x: unknown, lo: number, hi: number, d: number): number => (isNum(x) ? Math.min(hi, Math.max(lo, x)) : d);
+  p.angle = num(p.angle, -1e6, 1e6, -Math.PI / 2);
+  p.hp = num(p.hp, -1e6, 100, 100);
+  p.cold = num(p.cold, 0, 100, 0);
+  p.oil = num(p.oil, 0, 100, 50);
+  if (!((p.weapon as string) in WEAPONS)) p.weapon = 'couteau';
+  const mag = isObj(p.mag) ? p.mag : {};
+  p.mag = {
+    couteau: 0,
+    revolver: num(mag.revolver, 0, WEAPONS.revolver.mag, 0),
+    fusil: num(mag.fusil, 0, WEAPONS.fusil.mag, 0),
+  };
+  for (const k of ['aimT', 'cooldown', 'reloadT', 'iframes', 'stepT', 'kx', 'ky'] as const) p[k] = num(p[k], -1e6, 1e6, 0);
+  for (const k of ['aiming', 'moving', 'running'] as const) p[k] = p[k] === true;
+  r.p = p;
+  const slots = (x: unknown): unknown[] =>
+    Array.isArray(x) ? x.filter(isValidSlot).map((sl) => ({ ...(sl as Record<string, unknown>) })) : [];
+  r.inv = slots(v.inv);
+  r.chest = slots(v.chest);
+  r.cap = Number.isInteger(v.cap) ? num(v.cap, BASE_CAPACITY, MAX_CAPACITY, BASE_CAPACITY) : BASE_CAPACITY;
+  if (!isObj(r.flags)) r.flags = {};
+  if (!isObj(r.taken)) r.taken = {};
+  if (Array.isArray(r.docs)) r.docs = r.docs.filter((d) => typeof d === 'string' && d in DOCS);
+  r.photos = Array.isArray(r.photos) ? r.photos.filter((x) => Number.isInteger(x) && x >= 1 && x <= PHOTO_COUNT) : [];
+  if (!isObj(r.enemies)) r.enemies = {};
+  if (!isObj(r.explored)) r.explored = {};
+  if (!Array.isArray(r.projectiles)) r.projectiles = [];
+  if (!Array.isArray(r.fires)) r.fires = [];
+  if (!['playing', 'dead', 'ending'].includes(r.mode as string)) r.mode = 'playing';
+  r.seed = num(r.seed, 0, 0xffffffff, 1);
+  r.rng = num(r.rng, 0, 0xffffffff, 1);
+  for (const k of ['time', 'saves', 'kills', 'deaths', 'endT', 'summonSeq'] as const) r[k] = num(r[k], 0, 1e9, 0);
+  return isValidState(r) ? r : null;
 }
