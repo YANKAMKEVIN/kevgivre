@@ -7,7 +7,7 @@ import type { Ctx, Input } from './ctx';
 import { DIFFICULTIES, type DifficultyDef } from './difficulty';
 import { hearNoise, resetPathCache, stepEnemies, syncSpawns } from './enemies';
 import { findInteraction, playOrgan, runInteraction, submitCode, type Interaction } from './interact';
-import { add, combine, count, remove, transfer } from './inventory';
+import { add, combine, combineBlock, count, remove, transfer } from './inventory';
 import { nearestFree } from './physics';
 import { exploreAround, stepPlayer } from './player';
 import { cloneState } from './state';
@@ -174,9 +174,12 @@ export class Game implements Ctx {
   }
 
   combine(i: number, j: number): boolean {
-    const out = combine(this.s.inv, this.s.cap, i, j);
+    const block = combineBlock(this.s.inv, this.s.cap, i, j);
+    const out = block ? null : combine(this.s.inv, this.s.cap, i, j);
     if (!out) {
-      this.emit({ t: 'msg', text: 'Ces deux objets ne vont pas ensemble.' });
+      const text =
+        block === 'place' ? 'Pas assez de place dans le sac pour le résultat.' : 'Ces deux objets ne vont pas ensemble.';
+      this.emit({ t: 'msg', text });
       return false;
     }
     this.emit({ t: 'msg', text: `Vous obtenez : ${ITEMS[out].name}.` });
