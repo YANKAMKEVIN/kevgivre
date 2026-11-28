@@ -7,6 +7,11 @@ describe('campagne complète', () => {
     ['veilleuse', 1],
     ['hiver', 2],
     ['hiver', 3],
+    // Blizzard : dégâts ×1,45, ressources ×0,7. Le bot s'en sort grâce à ses replis (esquives et reculs).
+    ['blizzard', 1],
+    ['blizzard', 2],
+    ['blizzard', 3],
+    ['blizzard', 5],
   ] as const)(
     '%s (graine %i) : le bot termine les deux chapitres avec la bonne fin',
     (d, seed) => {

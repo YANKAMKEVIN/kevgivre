@@ -63,7 +63,7 @@ export class Bot {
     this.interactCd = Math.max(0, this.interactCd - dt);
     this.upkeep();
     const step = this.step;
-    if (this.fighter.dodge(input)) return input;
+    if (this.fighter.dodge(input) || this.fighter.evade(input)) return input;
     const threat = this.fighter.pickThreat(step);
     if (threat && this.fighter.stalled(threat, dt)) {
       this.fighter.ignoreFor(threat, 12);

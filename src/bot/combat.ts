@@ -1,4 +1,4 @@
-import { dist } from '../core/math';
+import { angleDiff, dist } from '../core/math';
 import { WEAPONS, type WeaponId } from '../data/items';
 import type { Input } from '../sim/ctx';
 import { ENEMIES, isAlive } from '../sim/enemies';
@@ -6,7 +6,7 @@ import type { Game } from '../sim/game';
 import { count } from '../sim/inventory';
 import { circleBlocked } from '../sim/physics';
 import type { EnemyState } from '../sim/types';
-import { lineOfSight } from '../sim/world';
+import { castRay, entActive, lineOfSight } from '../sim/world';
 import type { Navigator } from './nav';
 import type { Step } from './route';
 
@@ -46,26 +46,157 @@ export class BotFighter {
     this.ignore.set(e.id, seconds);
   }
 
-  /** Esquive latérale des éclats de glace qui arrivent. */
+  /**
+   * Esquive des éclats de glace : on simule les 0,8 s à venir pour chaque direction (et pour
+   * l'immobilité) et l'on choisit celle qui encaisse le moins d'éclats. Une salve en éventail
+   * se traverse ainsi par un trou au lieu de passer d'un éclat à son voisin.
+   */
   dodge(input: Input): boolean {
-    const s = this.game.s;
+    const g = this.game;
+    const s = g.s;
     const p = s.p;
-    for (const pr of s.projectiles) {
-      if (pr.kind !== 'shard') continue;
+    const incoming = s.projectiles.filter((pr) => {
+      if (pr.kind !== 'shard') return false;
       const dx = p.x - pr.x;
       const dy = p.y - pr.y;
-      const d = Math.hypot(dx, dy);
-      if (d > 3.2) continue;
-      const v = Math.hypot(pr.vx, pr.vy);
-      const along = (dx * pr.vx + dy * pr.vy) / v;
-      if (along <= 0) continue;
-      const perp = (dx * pr.vy - dy * pr.vx) / v;
-      if (Math.abs(perp) > 0.9) continue;
-      const side = perp >= 0 ? 1 : -1;
-      input.mx = (pr.vy / v) * side;
-      input.my = (-pr.vx / v) * side;
-      input.run = true;
-      return true;
+      return Math.hypot(dx, dy) < 4.5 && dx * pr.vx + dy * pr.vy > 0;
+    });
+    if (!incoming.length) return false;
+    const hits = (mx: number, my: number, room: number): number => {
+      let n = 0;
+      for (const pr of incoming) {
+        for (let t = 0.05; t <= 0.8; t += 0.05) {
+          const r = Math.min(4.6 * t, room);
+          if (dist(p.x + mx * r, p.y + my * r, pr.x + pr.vx * t, pr.y + pr.vy * t) < 0.6) {
+            n++;
+            break;
+          }
+        }
+      }
+      return n;
+    };
+    const still = hits(0, 0, 0);
+    if (still === 0) return false;
+    // À nombre d'éclats égal, on préfère le pas de côté au recul : reculer devant une salve
+    // éloigne de la cible et l'on ne revient jamais à portée.
+    let vx = 0;
+    let vy = 0;
+    for (const pr of incoming) [vx, vy] = [vx + pr.vx, vy + pr.vy];
+    const vl = Math.hypot(vx, vy) || 1;
+    let best = still;
+    let bx = 0;
+    let by = 0;
+    for (let k = 0; k < 16; k++) {
+      const a = (k / 16) * Math.PI * 2;
+      const mx = Math.cos(a);
+      const my = Math.sin(a);
+      if (circleBlocked(s, g.zone, p.x + mx * 0.5, p.y + my * 0.5, 0.32)) continue;
+      const n = hits(mx, my, Math.max(0, castRay(s, g.zone, p.x, p.y, a, 4) - 0.4)) + (Math.abs(mx * vx + my * vy) / vl) * 0.5;
+      if (n < best) [best, bx, by] = [n, mx, my];
+    }
+    if (bx === 0 && by === 0) return false;
+    input.mx = bx;
+    input.my = by;
+    input.run = true;
+    return true;
+  }
+
+  /**
+   * Repli face à une attaque qui s'arme (indispensable en Blizzard, où chaque coup pèse lourd) :
+   * pas de côté devant le bond d'un Rampant ou d'un loup, recul hors de portée devant un Gelé
+   * ou un Veilleur qui lève le bras. On revient frapper pendant qu'il récupère.
+   */
+  evade(input: Input): boolean {
+    const g = this.game;
+    const p = g.s.p;
+    for (const e of g.s.enemies[g.s.zone] ?? []) {
+      if (e.mode !== 'windup' && e.mode !== 'charge') continue;
+      const d = dist(p.x, p.y, e.x, e.y);
+      // Bonds en ligne droite : Rampant, loup, et charge du Chauffeur (aux = 1).
+      const bigCharge = e.type === 'chauffeur' && e.aux === 1;
+      if (e.type === 'rampant' || e.type === 'loup' || bigCharge) {
+        if (d > (bigCharge ? 10 : 3.4)) continue;
+        // Distance d'Élise à la trajectoire du bond (e.vx, e.vy est unitaire).
+        const dx = p.x - e.x;
+        const dy = p.y - e.y;
+        const along = dx * e.vx + dy * e.vy;
+        const perp = dx * e.vy - dy * e.vx;
+        if (along < -0.3 || Math.abs(perp) > (bigCharge ? 1.6 : 1.1)) continue;
+        if (this.sidestep(e.vx, e.vy, perp >= 0 ? 1 : -1, input)) return true;
+        continue;
+      }
+      if (e.mode !== 'windup' || ENEMIES[e.type].range <= 0) continue;
+      // Face à un boss, on cesse de reculer si cela empêche de le toucher (plus de 8 s sans dégâts),
+      // sauf une fois blessé.
+      if (ENEMIES[e.type].boss && p.hp > 50 && this.fightId === e.id && this.fightT > 8) continue;
+      if (d > ENEMIES[e.type].range + 0.9) continue;
+      // En marchant, le Veilleur (aveugle) perd notre trace plus vite.
+      if (this.escape(e, e.type === 'veilleur', input)) return true;
+    }
+    return false;
+  }
+
+  /**
+   * Repli devant un coup qui s'arme : parmi 16 directions, on cherche un point atteignable avant
+   * la fin de l'armement qui soit hors de portée ou hors de l'angle du coup, en évitant les coins
+   * et les autres ennemis. Renvoie false si rien n'est sûr (on se bat alors).
+   */
+  private escape(from: EnemyState, walk: boolean, input: Input): boolean {
+    const g = this.game;
+    const p = g.s.p;
+    const travel = Math.max(0.4, from.t) * (walk ? 2.9 : 4.6);
+    const boss = ENEMIES[from.type].boss;
+    // Les boss frappent tout autour d'eux ; les autres seulement devant (angle figé à l'armement).
+    const reach = ENEMIES[from.type].range + (boss ? 0.8 : 0.5);
+    let best = -Infinity;
+    let bestA = 0;
+    for (let k = 0; k < 16; k++) {
+      const a = (k / 16) * Math.PI * 2;
+      if (circleBlocked(g.s, g.zone, p.x + Math.cos(a) * 0.5, p.y + Math.sin(a) * 0.5, 0.32)) continue;
+      const room = castRay(g.s, g.zone, p.x, p.y, a, 3);
+      const r = Math.max(0, Math.min(travel, room - 0.4));
+      const qx = p.x + Math.cos(a) * r;
+      const qy = p.y + Math.sin(a) * r;
+      const qd = dist(qx, qy, from.x, from.y);
+      const out = qd > reach || (!boss && Math.abs(angleDiff(from.angle, Math.atan2(qy - from.y, qx - from.x))) > 1.4);
+      let score = (out ? 10 : 0) + Math.min(qd, 3) + Math.min(room, 3) * 0.5 - this.triggerRisk(qx, qy);
+      for (const o of g.s.enemies[g.s.zone] ?? []) {
+        if (o === from || !isAlive(o) || o.mode === 'dormant') continue;
+        const od = dist(qx, qy, o.x, o.y);
+        if (od < 2.5) score -= (2.5 - od) * 2;
+      }
+      if (score > best) [best, bestA] = [score, a];
+    }
+    if (best === -Infinity) return false;
+    input.mx = Math.cos(bestA);
+    input.my = Math.sin(bestA);
+    input.run = !walk;
+    return true;
+  }
+
+  /** Pénalité pour un point qui réveillerait un événement scénarisé (arène d'un boss) en reculant. */
+  private triggerRisk(x: number, y: number): number {
+    const s = this.game.s;
+    for (const e of this.game.zone.ents) {
+      if (e.def.k !== 'trigger' || s.flags[e.def.flag] || !entActive(s, e)) continue;
+      if (dist(x, y, e.x + 0.5, e.y + 0.5) < e.def.r + 0.6) return 20;
+    }
+    return 0;
+  }
+
+  /** Pas de côté perpendiculaire à la direction (vx, vy), du côté `side` si possible. */
+  private sidestep(vx: number, vy: number, side: number, input: Input): boolean {
+    const g = this.game;
+    const p = g.s.p;
+    for (const sd of [side, -side]) {
+      const mx = vy * sd;
+      const my = -vx * sd;
+      if (!circleBlocked(g.s, g.zone, p.x + mx * 0.7, p.y + my * 0.7, 0.32)) {
+        input.mx = mx;
+        input.my = my;
+        input.run = true;
+        return true;
+      }
     }
     return false;
   }
@@ -158,7 +289,9 @@ export class BotFighter {
     if (w === 'couteau') {
       const reach = 1.15 + ENEMIES[e.type].r - 0.25;
       if (d > reach) {
-        if (d < 2.2 && lineOfSight(g.s, g.zone, p.x, p.y, e.x, e.y)) this.nav.moveToward(e.x, e.y, input);
+        // Tout droit si la voie est libre ; sinon (pilier entre nous) on contourne par A*.
+        const free = !circleBlocked(g.s, g.zone, p.x + Math.cos(a) * 0.35, p.y + Math.sin(a) * 0.35, 0.32);
+        if (d < 2.2 && free && lineOfSight(g.s, g.zone, p.x, p.y, e.x, e.y)) this.nav.moveToward(e.x, e.y, input);
         else this.nav.navigate(Math.floor(e.x), Math.floor(e.y), true, input, 1 / 60);
       } else {
         p.angle = a;
@@ -205,7 +338,7 @@ export class BotFighter {
       const ra = a + Math.PI + off;
       const tx = p.x + Math.cos(ra) * 0.8;
       const ty = p.y + Math.sin(ra) * 0.8;
-      if (!circleBlocked(g.s, g.zone, tx, ty, 0.32)) {
+      if (!circleBlocked(g.s, g.zone, tx, ty, 0.32) && !this.triggerRisk(tx, ty)) {
         input.mx = Math.cos(ra);
         input.my = Math.sin(ra);
         return true;
