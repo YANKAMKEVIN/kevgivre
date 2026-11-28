@@ -50,26 +50,29 @@ Jouable sur ordinateur (clavier, souris, manette) et sur mobile (joystick et bou
 - Sauvegarde versionnée : enveloppe avec somme de contrôle, migrations, copie de secours, validation stricte,
   mise en veille automatique quand l'application passe en arrière-plan.
 - Perf mobile : décor précalculé par zone, calque d'obscurité à résolution réduite, polygones de lumière fixes en cache,
-  densité de pixels plafonnée, mode « qualité économe ».
+  densité de pixels plafonnée et recalculée au changement d'écran ou de zoom, boucle arrêtée quand l'onglet est
+  caché, mode « qualité économe ».
 
 ### Qualité
 
 ```bash
 npm ci
-npm run check      # types + lint + format + tests unitaires + build
+npm run check      # types + tailles (400 lignes max par fichier) + lint + tests unitaires + build
 npm run e2e        # Playwright : bureau + mobile, parcours complet par le bot
 ```
 
-- **Tests unitaires** (Vitest, ~200 tests) : cohérence des 14 cartes (accessibilité, clés, codes, sorties réciproques),
+- **Tests unitaires** (Vitest, 221 tests) : cohérence des 14 cartes (accessibilité, clés, codes, sorties réciproques),
   inventaire et combinaisons (sac plein compris), règles (froid, poêle, résurrection des Gelés, difficulté, mort et
   reprise, codes, orgue), IA des ennemis (vue, ouïe du Veilleur, armement, bonds, contournement A\*, séparation),
   combat (couteau, revolver, fusil, fusées, feu, boss), interactions et événements scénarisés, A\* et collisions,
   boucle à pas fixe, sauvegarde (migrations, enveloppe tronquée, réparation des parties, stockage bloqué), et
-  **campagne complète des deux chapitres** jouée par le bot sur plusieurs graines et difficultés, y compris après une
-  mort (« réessayer ») et après un rechargement de sauvegarde.
+  **campagne complète des deux chapitres** jouée par le bot sur plusieurs graines et difficultés, **Blizzard compris**
+  (le bot esquive les bonds et les salves et recule devant les coups armés), y compris après une mort (« réessayer »)
+  et après un rechargement de sauvegarde. `npx tsx scripts/sweep.ts blizzard 1-24` mesure le taux de réussite du bot.
 - **Navigateur** : parcours d'interface sur bureau et sur téléphone, partie complète jusqu'à la fin par le bot,
-  sauvegarde corrompue, stockage bloqué, onglet caché (pause et arrêt de la boucle).
-- **CI bloquante** : GitHub Pages n'est publié que si tout passe.
+  sauvegarde corrompue, stockage bloqué, onglet caché (pause et arrêt de la boucle), changement de densité de pixels.
+- **CI bloquante** : GitHub Pages n'est publié que si tout passe, y compris la garde de taille (`npm run sizes` :
+  aucun fichier de code de plus de 400 lignes).
 
 ## Développement
 
