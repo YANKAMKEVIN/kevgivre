@@ -137,3 +137,47 @@ test('une sauvegarde corrompue ne casse pas le jeu', async ({ page }) => {
   await expect(page.getByTestId('new-game')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('stockage bloqué (navigation privée stricte) : le jeu démarre et se joue quand même', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', {
+      get() {
+        throw new DOMException('bloqué', 'SecurityError');
+      },
+    });
+  });
+  const errors = watchErrors(page);
+  await page.goto('/');
+  await page.getByTestId('new-game').click();
+  await page.getByTestId('diff-hiver').click();
+  expect(await state(page)).toBe('playing');
+  expect(errors).toEqual([]);
+});
+
+test('onglet caché : la partie se met en pause, plus rien ne tourne, puis elle reprend', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('/');
+  await page.evaluate(() => window.__kev!.start('hiver', 1));
+  expect(await state(page)).toBe('playing');
+  const setHidden = (hidden: boolean): Promise<void> =>
+    page.evaluate((h) => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => h });
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (h ? 'hidden' : 'visible') });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, hidden);
+  await setHidden(true);
+  expect(await state(page)).toBe('overlay');
+  await expect(page.getByTestId('pause-menu')).toBeVisible();
+  // La partie est mise en veille dans le profil pour une reprise après fermeture.
+  const prof = (await page.evaluate(() => window.__kev!.profile())) as { suspend: unknown };
+  expect(prof.suspend).not.toBeNull();
+  const t0 = (await page.evaluate(() => window.__kev!.status()))!.time;
+  await page.waitForTimeout(400);
+  expect((await page.evaluate(() => window.__kev!.status()))!.time).toBe(t0);
+  await setHidden(false);
+  await page.getByTestId('resume').click();
+  expect(await state(page)).toBe('playing');
+  await page.waitForTimeout(400);
+  expect((await page.evaluate(() => window.__kev!.status()))!.time).toBeGreaterThan(t0);
+  expect(errors).toEqual([]);
+});
