@@ -27,6 +27,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
+      - name: Aucun fichier de code de plus de 400 lignes
+        run: npm run sizes
       - run: npm run lint
       - run: npx prettier --check src tests e2e
       - run: npm test

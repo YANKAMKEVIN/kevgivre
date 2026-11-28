@@ -60,7 +60,8 @@ const DIRS: ReadonlyArray<readonly [number, number, number]> = [
 
 /**
  * A* 8 directions sans couper les coins. Renvoie les cases du départ (exclu) à l'arrivée
- * (incluse), ou null. `goalOk` permet de viser une case bloquante (on s'arrête à côté).
+ * (incluse), ou null. `adjacent` permet de viser une case bloquante (on s'arrête à côté).
+ * `cost` ajoute un surcoût à l'entrée d'une case (cases à éviter sans les interdire).
  */
 export function findPath(
   s: GameState,
@@ -69,7 +70,7 @@ export function findPath(
   sy: number,
   gx: number,
   gy: number,
-  opts: { adjacent?: boolean; maxNodes?: number } = {},
+  opts: { adjacent?: boolean; maxNodes?: number; cost?: (x: number, y: number) => number } = {},
 ): Array<[number, number]> | null {
   const w = zone.w;
   const isGoal = (x: number, y: number): boolean =>
@@ -105,7 +106,7 @@ export function findPath(
       if (!zone.inBounds(nx, ny) || blocked(s, zone, nx, ny)) continue;
       if (dx !== 0 && dy !== 0 && (blocked(s, zone, cx + dx, cy) || blocked(s, zone, cx, cy + dy))) continue;
       const nk = ny * w + nx;
-      const ng = gc + c;
+      const ng = gc + c + (opts.cost ? opts.cost(nx, ny) : 0);
       if (ng >= (g.get(nk) ?? Infinity)) continue;
       g.set(nk, ng);
       from.set(nk, cur);

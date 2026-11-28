@@ -2,14 +2,16 @@ import { defineConfig, devices } from '@playwright/test';
 
 const exe = process.env.PW_CHROMIUM_PATH;
 const launchOptions = exe ? { executablePath: exe } : {};
+// Port du serveur de prévisualisation (E2E_PORT pour éviter un conflit sur une machine partagée).
+const port = Number(process.env.E2E_PORT ?? 4173);
 
 export default defineConfig({
   testDir: 'e2e',
   timeout: 180_000,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
-  use: { baseURL: 'http://localhost:4173', launchOptions },
-  webServer: { command: 'npm run preview', port: 4173, reuseExistingServer: !process.env.CI },
+  use: { baseURL: `http://localhost:${port}`, launchOptions },
+  webServer: { command: `npx vite preview --port ${port} --strictPort`, port, reuseExistingServer: !process.env.CI },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], launchOptions } },
     { name: 'mobile', use: { ...devices['Pixel 7'], launchOptions } },

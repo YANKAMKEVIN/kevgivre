@@ -125,3 +125,20 @@ export function chapterSkip(route: readonly Step[], index: number, chapter: 1 | 
   const next = route.findIndex((r, i) => i > index && 'zone' in r && CHAPTER2_ZONES.has(r.zone));
   return next > 0 ? next : index;
 }
+
+/**
+ * Index de reprise après « réessayer » (retour à l'entrée de la zone) : on revient à la
+ * première étape jouée dans la zone, puisque tout ce qui y a été fait a été annulé.
+ * Une combinaison annulée est rejouée si ses deux ingrédients sont revenus (`has`).
+ */
+export function retryIndex(route: readonly Step[], index: number, zone: ZoneId, has: (item: ItemId) => boolean): number {
+  let i = index;
+  while (i > 0) {
+    const prev = route[i - 1] as Step;
+    if (prev.do === 'combine') {
+      if (!has(prev.a) || !has(prev.b)) break;
+    } else if (prev.zone !== zone || prev.do === 'exit') break;
+    i--;
+  }
+  return i;
+}

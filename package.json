@@ -9,12 +9,13 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --port 4173 --strictPort",
     "typecheck": "tsc --noEmit",
+    "sizes": "node scripts/check-sizes.mjs 400",
     "lint": "eslint src tests e2e",
     "format": "prettier --write src tests e2e",
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test --trace off",
-    "check": "npm run typecheck && npm run lint && npm run test && npm run build"
+    "check": "npm run typecheck && npm run sizes && npm run lint && npm run test && npm run build"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",

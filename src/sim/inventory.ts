@@ -74,21 +74,36 @@ export function compact(inv: Slot[]): void {
   }
 }
 
-/** Combine deux cases. Renvoie l'objet obtenu ou null si la recette n'existe pas. */
-export function combine(inv: Slot[], cap: number, i: number, j: number): ItemId | null {
+/** Pourquoi deux cases ne se combinent pas : pas de recette, ou pas de place pour le résultat. */
+export type CombineBlock = 'recette' | 'place';
+
+/** Vérifie une combinaison sans rien modifier ; null si elle est possible. */
+export function combineBlock(inv: readonly Slot[], cap: number, i: number, j: number): CombineBlock | null {
   const a = inv[i];
   const b = inv[j];
-  if (!a || !b || i === j) return null;
+  if (!a || !b || i === j) return 'recette';
   const r = findRecipe(a.id, b.id);
-  if (!r) return null;
+  if (!r) return 'recette';
+  const after = inv.map((s) => ({ ...s }));
+  remove(after, a.id, 1);
+  remove(after, b.id, 1);
+  return room(after, cap, r.out) >= r.n ? null : 'place';
+}
+
+/**
+ * Combine deux cases. Renvoie l'objet obtenu, ou null si la recette n'existe pas
+ * ou si le résultat ne tient pas dans le sac (rien n'est alors consommé).
+ */
+export function combine(inv: Slot[], cap: number, i: number, j: number): ItemId | null {
+  if (combineBlock(inv, cap, i, j)) return null;
+  const a = inv[i] as Slot;
+  const b = inv[j] as Slot;
+  const r = findRecipe(a.id, b.id) as { out: ItemId; n: number };
   const ida = a.id;
   const idb = b.id;
   remove(inv, ida, 1);
   remove(inv, idb, 1);
-  if (add(inv, cap, r.out, r.n) < r.n) {
-    // Impossible en pratique (on vient de libérer de la place) mais on reste sûr.
-    add(inv, cap + 1, r.out, r.n);
-  }
+  add(inv, cap, r.out, r.n);
   return r.out;
 }
 

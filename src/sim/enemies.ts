@@ -355,25 +355,36 @@ function stepCommon(ctx: Ctx, e: EnemyState, dt: number): void {
   }
 }
 
-/** Écarte les ennemis qui se chevauchent. */
+/**
+ * Écarte les ennemis qui se chevauchent. Les immobiles (Mère Givre, cristaux) ne bougent
+ * pas mais repoussent les autres de toute la distance, quel que soit l'ordre de la liste.
+ */
 function separate(ctx: Ctx, list: EnemyState[]): void {
   for (let i = 0; i < list.length; i++) {
     const a = list[i] as EnemyState;
-    if (!isAlive(a) || ENEMIES[a.type].speed === 0) continue;
+    if (!isAlive(a)) continue;
+    const ra = ENEMIES[a.type];
     for (let j = i + 1; j < list.length; j++) {
       const b = list[j] as EnemyState;
       if (!isAlive(b)) continue;
-      const min = ENEMIES[a.type].r + ENEMIES[b.type].r;
+      const rb = ENEMIES[b.type];
+      const aMoves = ra.speed > 0;
+      const bMoves = rb.speed > 0;
+      if (!aMoves && !bMoves) continue;
+      const min = ra.r + rb.r;
       const dx = b.x - a.x;
       const dy = b.y - a.y;
       const d = Math.hypot(dx, dy);
       if (d >= min || d < 1e-4) continue;
-      const push = clamp((min - d) / 2, 0, 0.1);
-      const ma = moveCircle(ctx.s, ctx.zone, a.x, a.y, (-dx / d) * push, (-dy / d) * push, ENEMIES[a.type].r * 0.9);
-      a.x = ma.x;
-      a.y = ma.y;
-      if (ENEMIES[b.type].speed > 0) {
-        const mb = moveCircle(ctx.s, ctx.zone, b.x, b.y, (dx / d) * push, (dy / d) * push, ENEMIES[b.type].r * 0.9);
+      const share = aMoves && bMoves ? 2 : 1;
+      const push = clamp((min - d) / share, 0, 0.1);
+      if (aMoves) {
+        const ma = moveCircle(ctx.s, ctx.zone, a.x, a.y, (-dx / d) * push, (-dy / d) * push, ra.r * 0.9);
+        a.x = ma.x;
+        a.y = ma.y;
+      }
+      if (bMoves) {
+        const mb = moveCircle(ctx.s, ctx.zone, b.x, b.y, (dx / d) * push, (dy / d) * push, rb.r * 0.9);
         b.x = mb.x;
         b.y = mb.y;
       }

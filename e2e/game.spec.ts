@@ -137,3 +137,106 @@ test('une sauvegarde corrompue ne casse pas le jeu', async ({ page }) => {
   await expect(page.getByTestId('new-game')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('stockage bloqué (navigation privée stricte) : le jeu démarre et se joue quand même', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', {
+      get() {
+        throw new DOMException('bloqué', 'SecurityError');
+      },
+    });
+  });
+  const errors = watchErrors(page);
+  await page.goto('/');
+  await page.getByTestId('new-game').click();
+  await page.getByTestId('diff-hiver').click();
+  expect(await state(page)).toBe('playing');
+  expect(errors).toEqual([]);
+});
+
+test('onglet caché : la partie se met en pause, plus rien ne tourne, puis elle reprend', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('/');
+  await page.evaluate(() => window.__kev!.start('hiver', 1));
+  expect(await state(page)).toBe('playing');
+  const setHidden = (hidden: boolean): Promise<void> =>
+    page.evaluate((h) => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => h });
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (h ? 'hidden' : 'visible') });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, hidden);
+  await setHidden(true);
+  expect(await state(page)).toBe('overlay');
+  await expect(page.getByTestId('pause-menu')).toBeVisible();
+  // La partie est mise en veille dans le profil pour une reprise après fermeture.
+  const prof = (await page.evaluate(() => window.__kev!.profile())) as { suspend: unknown };
+  expect(prof.suspend).not.toBeNull();
+  const t0 = (await page.evaluate(() => window.__kev!.status()))!.time;
+  await page.waitForTimeout(400);
+  expect((await page.evaluate(() => window.__kev!.status()))!.time).toBe(t0);
+  await setHidden(false);
+  await page.getByTestId('resume').click();
+  expect(await state(page)).toBe('playing');
+  await expect
+    .poll(async () => (await page.evaluate(() => window.__kev!.status()))!.time, { timeout: 10_000 })
+    .toBeGreaterThan(t0);
+  expect(errors).toEqual([]);
+});
+
+test('changement d’écran ou de zoom : le canevas suit la nouvelle densité de pixels (plafonnée à 2)', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'émulation de densité via Chromium, une fois suffit');
+  const errors = watchErrors(page);
+  // Chromium sans écran change bien devicePixelRatio sous émulation, mais ne notifie pas les
+  // requêtes `(resolution: …)` comme le fait un vrai navigateur quand on change d'écran : on garde
+  // donc la trace des requêtes de l'application pour leur envoyer ce signal nous-mêmes.
+  await page.addInitScript(() => {
+    const w = window as unknown as { __mqls: MediaQueryList[]; __resizes: number };
+    const orig = window.matchMedia.bind(window);
+    w.__mqls = [];
+    w.__resizes = 0;
+    window.matchMedia = (q: string): MediaQueryList => {
+      const m = orig(q);
+      if (q.includes('resolution')) w.__mqls.push(m);
+      return m;
+    };
+    window.addEventListener('resize', () => w.__resizes++);
+  });
+  await page.goto('/');
+  await page.evaluate(() => window.__kev!.start('hiver', 1));
+  const canvas = page.getByTestId('game-canvas');
+  const width = (): Promise<number> => canvas.evaluate((c: HTMLCanvasElement) => c.width);
+  const css = await page.evaluate(() => window.innerWidth);
+  expect(await width()).toBe(css);
+  const cdp = await page.context().newCDPSession(page);
+  const vp = page.viewportSize()!;
+  const moveToScreen = async (deviceScaleFactor: number): Promise<void> => {
+    await cdp.send('Emulation.setDeviceMetricsOverride', {
+      width: vp.width,
+      height: vp.height,
+      deviceScaleFactor,
+      mobile: false,
+    });
+    await page.evaluate((d) => {
+      const w = window as unknown as { __mqls: MediaQueryList[] };
+      if (window.devicePixelRatio !== d) throw new Error(`densité ${window.devicePixelRatio}, attendu ${d}`);
+      const q = w.__mqls.at(-1)!;
+      if (q.matches) throw new Error(`la requête ${q.media} correspond encore`);
+      q.dispatchEvent(new Event('change'));
+    }, deviceScaleFactor);
+  };
+  // Fenêtre glissée vers un écran haute densité.
+  await moveToScreen(2);
+  expect(await width()).toBe(css * 2);
+  // Écran encore plus dense : plafond à 2 pour la batterie des téléphones.
+  await moveToScreen(3);
+  expect(await width()).toBe(css * 2);
+  // Retour sur l'écran d'origine (la requête a bien été réarmée sur la nouvelle valeur).
+  await moveToScreen(1);
+  expect(await width()).toBe(css);
+  const seen = await page.evaluate(() => (window as unknown as { __mqls: MediaQueryList[] }).__mqls.map((m) => m.media));
+  expect(seen).toEqual(['(resolution: 1dppx)', '(resolution: 2dppx)', '(resolution: 3dppx)', '(resolution: 1dppx)']);
+  // Aucun événement resize : c'est bien le suivi de densité qui a recalculé le canevas.
+  expect(await page.evaluate(() => (window as unknown as { __resizes: number }).__resizes)).toBe(0);
+  expect(await state(page)).toBe('playing');
+  expect(errors).toEqual([]);
+});
