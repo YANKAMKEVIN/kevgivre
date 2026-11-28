@@ -230,3 +230,41 @@ describe('combat : dégâts subis, projectiles et feu', () => {
     expect(e.mode).toBe('dead');
   });
 });
+
+describe('combat : compteur d’ennemis vaincus', () => {
+  it('un Gelé abattu, relevé puis abattu de nouveau ne compte qu’une fois', () => {
+    const g = arena();
+    const e = addEnemy(g, 'gele', 7.4, 4.5, 'chase');
+    damageEnemy(g, e, 999, false);
+    expect(e.mode).toBe('down');
+    expect(g.s.kills).toBe(1);
+    // Il se relève…
+    e.t = 0;
+    stepEnemies(g, 1 / 60);
+    expect(e.revived).toBe(true);
+    // …et retombe pour de bon.
+    damageEnemy(g, e, 9999, false);
+    expect(e.mode).toBe('dead');
+    expect(g.s.kills).toBe(1);
+  });
+
+  it('brûler un corps à terre ne recompte pas l’ennemi', () => {
+    const g = arena();
+    const e = addEnemy(g, 'gele', 7.4, 4.5, 'chase');
+    damageEnemy(g, e, 999, false);
+    g.s.fires.push({ x: e.x, y: e.y, r: 1.5, t: 1 });
+    stepFires(g, 1 / 60);
+    expect(e.mode).toBe('burning');
+    expect(g.s.kills).toBe(1);
+  });
+
+  it('chaque ennemi différent compte une fois', () => {
+    const g = arena();
+    const a = addEnemy(g, 'gele', 7.4, 4.5, 'chase');
+    const b = addEnemy(g, 'rampant', 9.4, 4.5, 'chase');
+    damageEnemy(g, a, 999, true);
+    damageEnemy(g, b, 999, false);
+    killEnemy(g, addEnemy(g, 'veilleur', 11.4, 4.5, 'chase'), false);
+    expect(g.s.kills).toBe(3);
+  });
+});

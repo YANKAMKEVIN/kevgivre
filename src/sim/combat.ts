@@ -60,7 +60,8 @@ export function damageEnemy(ctx: Ctx, e: EnemyState, raw: number, fire: boolean,
 
 export function killEnemy(ctx: Ctx, e: EnemyState, fire: boolean): void {
   e.hp = 0;
-  ctx.s.kills++;
+  // Un Gelé relevé a déjà été compté lors de sa première chute : un ennemi n'est compté qu'une fois.
+  if (!e.revived) ctx.s.kills++;
   if (e.type === 'gele' && !fire && !e.revived && !e.id.startsWith('invoc:')) {
     e.mode = 'down';
     e.t = ctx.diff.reviveAfter;
