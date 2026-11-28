@@ -138,6 +138,8 @@ export function repairState(v: unknown): GameState | null {
   if (!['playing', 'dead', 'ending'].includes(r.mode as string)) r.mode = 'playing';
   r.seed = num(r.seed, 0, 0xffffffff, 1);
   r.rng = num(r.rng, 0, 0xffffffff, 1);
-  for (const k of ['time', 'saves', 'kills', 'deaths', 'endT', 'summonSeq'] as const) r[k] = num(r[k], 0, 1e9, 0);
+  for (const k of ['time', 'saves', 'kills', 'deaths', 'summonSeq'] as const) r[k] = num(r[k], 0, 1e9, 0);
+  // endT devient légèrement négatif une fois la fin déclenchée : seul un nombre invalide est remplacé.
+  r.endT = num(r.endT, -1e9, 1e9, 0);
   return isValidState(r) ? r : null;
 }
