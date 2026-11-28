@@ -60,10 +60,15 @@ npm run check      # types + lint + format + tests unitaires + build
 npm run e2e        # Playwright : bureau + mobile, parcours complet par le bot
 ```
 
-- **Tests unitaires** (Vitest) : cohérence des 14 cartes (accessibilité, clés, codes, sorties réciproques), inventaire,
-  règles (froid, poêle, résurrection des Gelés, difficulté, mort et reprise, codes, orgue), sauvegarde (migrations,
-  corruption, copie de secours), et **campagne complète des deux chapitres** jouée par le bot sur plusieurs graines et difficultés.
-- **Navigateur** : parcours d'interface sur bureau et sur téléphone, puis partie complète jusqu'à la fin par le bot.
+- **Tests unitaires** (Vitest, ~200 tests) : cohérence des 14 cartes (accessibilité, clés, codes, sorties réciproques),
+  inventaire et combinaisons (sac plein compris), règles (froid, poêle, résurrection des Gelés, difficulté, mort et
+  reprise, codes, orgue), IA des ennemis (vue, ouïe du Veilleur, armement, bonds, contournement A\*, séparation),
+  combat (couteau, revolver, fusil, fusées, feu, boss), interactions et événements scénarisés, A\* et collisions,
+  boucle à pas fixe, sauvegarde (migrations, enveloppe tronquée, réparation des parties, stockage bloqué), et
+  **campagne complète des deux chapitres** jouée par le bot sur plusieurs graines et difficultés, y compris après une
+  mort (« réessayer ») et après un rechargement de sauvegarde.
+- **Navigateur** : parcours d'interface sur bureau et sur téléphone, partie complète jusqu'à la fin par le bot,
+  sauvegarde corrompue, stockage bloqué, onglet caché (pause et arrêt de la boucle).
 - **CI bloquante** : GitHub Pages n'est publié que si tout passe.
 
 ## Développement
