@@ -1,6 +1,6 @@
 import { dist } from '../core/math';
 import { HEALS, WEAPONS, type WeaponId } from '../data/items';
-import type { Input } from '../sim/ctx';
+import { NO_INPUT, type Input } from '../sim/ctx';
 import { ENEMIES, isAlive } from '../sim/enemies';
 import type { Game } from '../sim/game';
 import { count } from '../sim/inventory';
@@ -10,7 +10,7 @@ import type { EnemyState } from '../sim/types';
 import { entActive, entSolid, lineOfSight, lockOpen } from '../sim/world';
 import type { Ent } from '../world/zone';
 import { makeRoom, manageChest } from './chest';
-import { chapterSkip, ROUTE, type Step } from './route';
+import { chapterSkip, retryIndex, ROUTE, type Step } from './route';
 
 /**
  * Bot qui joue la partie complète en suivant ROUTE : navigation A*, combat, soins,
@@ -60,17 +60,7 @@ export class Bot {
   think(dt: number): Input {
     const g = this.game;
     const s = g.s;
-    const input: Input = {
-      mx: 0,
-      my: 0,
-      run: false,
-      aim: false,
-      aimAngle: null,
-      fire: false,
-      interact: false,
-      reload: false,
-      flare: false,
-    };
+    const input: Input = { ...NO_INPUT };
     if (s.mode !== 'playing' || s.endT > 0) return input;
     this.syncChapter();
     this.interactCd = Math.max(0, this.interactCd - dt);
@@ -172,6 +162,15 @@ export class Bot {
       g.interact();
     }
     return true;
+  }
+
+  /** Après « réessayer » : reprend à la première étape de la zone, sans plan en cours. */
+  onRetry(): void {
+    const s = this.game.s;
+    this.index = retryIndex(this.route, this.index, s.zone, (it) => count(s.inv, it) > 0);
+    [this.tries, this.path, this.pathFor, this.repathT, this.stuckT] = [0, [], '', 0, 0];
+    [this.warming, this.kiting, this.stashTrip, this.fightId, this.fightT] = [false, false, false, '', 0];
+    this.ignore.clear();
   }
 
   private advance(): void {
