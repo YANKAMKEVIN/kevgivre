@@ -177,7 +177,8 @@ test('onglet caché : la partie se met en pause, plus rien ne tourne, puis elle 
   await setHidden(false);
   await page.getByTestId('resume').click();
   expect(await state(page)).toBe('playing');
-  await page.waitForTimeout(400);
-  expect((await page.evaluate(() => window.__kev!.status()))!.time).toBeGreaterThan(t0);
+  await expect
+    .poll(async () => (await page.evaluate(() => window.__kev!.status()))!.time, { timeout: 10_000 })
+    .toBeGreaterThan(t0);
   expect(errors).toEqual([]);
 });
