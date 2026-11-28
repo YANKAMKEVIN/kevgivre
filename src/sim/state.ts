@@ -143,3 +143,13 @@ export function repairState(v: unknown): GameState | null {
   r.endT = num(r.endT, -1e9, 1e9, 0);
   return isValidState(r) ? r : null;
 }
+
+/** Menace (0 → 1) : proximité de l'ennemi en chasse ou en attaque le plus proche (musique, battements). */
+export function threatLevel(s: GameState): number {
+  let threat = 0;
+  for (const e of s.enemies[s.zone] ?? []) {
+    if (e.mode === 'chase' || e.mode === 'windup' || e.mode === 'charge')
+      threat = Math.max(threat, 1 - Math.min(1, Math.hypot(e.x - s.p.x, e.y - s.p.y) / 9));
+  }
+  return threat;
+}
