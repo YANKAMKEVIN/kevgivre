@@ -36,9 +36,15 @@ export function keypad(title: string, submit: (code: string) => boolean, onClose
       'key-ok',
     ),
   );
+  const ok = (): HTMLButtonElement | null => pad.querySelector<HTMLButtonElement>('[data-testid=key-ok]');
   const onKey = (e: KeyboardEvent): void => {
-    if (/^Digit\d$|^Numpad\d$/.test(e.code)) press(e.code.slice(-1));
-    if (e.code === 'Enter') (pad.querySelector('[data-testid=key-ok]') as HTMLButtonElement | null)?.click();
+    if (/^Digit\d$|^Numpad\d$/.test(e.code)) {
+      press(e.code.slice(-1));
+      // Chiffres tapés au clavier : le focus passe sur OK, Entrée valide (et ne retape pas un chiffre).
+      ok()?.focus({ preventScroll: true });
+    }
+    // Entrée sur un bouton du cadran le valide déjà (navigation des menus) : ne pas valider deux fois.
+    if (e.code === 'Enter' && !el.contains(document.activeElement)) ok()?.click();
     if (e.code === 'Backspace') {
       code = code.slice(0, -1);
       render();

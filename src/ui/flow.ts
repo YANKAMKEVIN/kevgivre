@@ -76,7 +76,7 @@ export function eventOverlay(
   }
 }
 
-/** Menu pause (reprendre, sac, paramètres, quitter) ; les paramètres s'ouvrent en surcouche. */
+/** Menu pause (reprendre, sac, paramètres, quitter) ; les paramètres s'ouvrent en surcouche et « Retour » y ramène. */
 export function pauseOverlay(
   settings: () => Settings,
   host: MenuHost,
@@ -84,17 +84,23 @@ export function pauseOverlay(
   bag: () => void,
   quit: () => void,
 ): HTMLElement {
-  return pauseMenu({
-    resume: overlay.close,
-    bag,
-    settings: () =>
-      overlay.open(
-        h(
-          'div.panel.settings-panel',
-          {},
-          settingsScreen(settings(), (s) => host.changeSettings(s), overlay.close),
+  const menu = (): HTMLElement =>
+    pauseMenu({
+      resume: overlay.close,
+      bag,
+      settings: () =>
+        overlay.open(
+          h(
+            'div.panel.settings-panel',
+            {},
+            settingsScreen(
+              settings(),
+              (s) => host.changeSettings(s),
+              () => overlay.open(menu()),
+            ),
+          ),
         ),
-      ),
-    quit,
-  });
+      quit,
+    });
+  return menu();
 }

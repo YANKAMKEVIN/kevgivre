@@ -14,6 +14,7 @@ import { wirePlatform } from './platform';
 import { clear, h } from './ui/dom';
 import { Hud } from './ui/hud';
 import { InventoryPanel, type InvTab } from './ui/inventory';
+import { appMenus, type MenuNav } from './ui/menunav';
 import { OverlayLayer } from './ui/overlay';
 import { endingScreen } from './ui/endings';
 import { chapterOneEnd, deathMenu, eventOverlay, pauseOverlay, titleMenu, type MenuHost } from './ui/flow';
@@ -33,6 +34,7 @@ export class App {
   readonly input = new InputState();
   readonly renderer: Renderer;
   private hud: Hud;
+  readonly nav: MenuNav;
   readonly overlays: OverlayLayer;
   readonly screenLayer: HTMLElement;
   private deathT = 0;
@@ -66,6 +68,7 @@ export class App {
     root.append(canvas, this.hud.el, this.overlays.el, this.screenLayer);
     this.input.attach(canvas);
     this.input.onCommand = (c): void => this.command(c);
+    this.nav = appMenus(this);
     setupTouch(
       this.hud.el,
       this.input,
@@ -212,6 +215,7 @@ export class App {
   }
 
   private frame(dt: number): void {
+    this.nav.poll(dt);
     const g = this.game;
     if (!g) return;
     const live = this.state === 'playing' || this.state === 'dead';

@@ -1,6 +1,6 @@
 import type { App } from './app';
 import { Bot } from './bot/bot';
-import type { Difficulty } from './sim/types';
+import type { Difficulty, GameEvent } from './sim/types';
 
 declare global {
   interface Window {
@@ -26,8 +26,10 @@ export interface KevApi {
   /** Termine le chapitre en cours (Lucien sauvé) pour tester les écrans de fin. */
   endChapter(): void;
   profile(): unknown;
-  player(): { x: number; y: number } | null;
+  player(): { x: number; y: number; cooldown: number } | null;
   saveToSlot(i: number): boolean;
+  /** Rejoue un événement de jeu côté interface (document lu, serrure à code, orgue, poêle). */
+  emit(e: GameEvent): void;
 }
 
 export function installDebugApi(app: App): void {
@@ -54,8 +56,9 @@ export function installDebugApi(app: App): void {
       };
     },
     profile: () => JSON.parse(JSON.stringify(app.profile)) as unknown,
-    player: () => (app.game ? { x: app.game.s.p.x, y: app.game.s.p.y } : null),
+    player: () => (app.game ? { x: app.game.s.p.x, y: app.game.s.p.y, cooldown: app.game.s.p.cooldown } : null),
     saveToSlot: (i) => app.saveToSlot(i),
+    emit: (e) => app['onEvent'](e),
     endChapter: () => {
       const g = app.game;
       if (!g) return;
