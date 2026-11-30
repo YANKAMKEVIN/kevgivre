@@ -1,0 +1,8 @@
+{
+  "$comment": "Kit mobile : source de l'icône = l'illustration de l'écran titre (public/art/titre.webp), recadrée sur la silhouette à la lanterne devant le sanatorium gelé. appId et nom : capacitor.config.json.",
+  "icon": {
+    "background": "public/art/titre.webp",
+    "backgroundCrop": { "left": 150, "top": 141, "width": 760, "height": 760 },
+    "color": "#05090e"
+  }
+}

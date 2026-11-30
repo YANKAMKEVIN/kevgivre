@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">KEVGIVRE</string>
+    <string name="title_activity_main">KEVGIVRE</string>
+    <string name="package_name">dev.kevin.kevgivre</string>
+    <string name="custom_url_scheme">dev.kevin.kevgivre</string>
+</resources>
