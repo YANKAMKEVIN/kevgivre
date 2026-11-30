@@ -41,6 +41,21 @@ Jouable sur ordinateur (clavier, souris, manette) et sur mobile (joystick et bou
 | Recharger / fusée             | R / F                         | X / B            | Rech. / Fusée              |
 | Inventaire / carte / pause    | Tab / M / Échap               | Select / Start   | Sac / Carte / ❚❚           |
 
+## Appli Android
+
+L'APK se télécharge depuis le téléphone : <https://github.com/yankamkevin/kevgivre/releases/latest/download/kevgivre.apk> (l'ouvrir, puis autoriser l'installation).
+
+- Plein écran, écran toujours allumé, icône et écran de démarrage tirés de l'illustration du titre (la silhouette à la lanterne devant le sanatorium gelé).
+- Bouton retour :
+  - il referme d'abord le panneau ouvert (pause, sac, carte, document) ;
+  - en pleine exploration, il ouvre la pause ;
+  - sur un écran (paramètres, galerie, difficulté, fin), il fait comme son bouton « Retour » ;
+  - au titre, il quitte l'appli.
+- Quand l'appli passe derrière, la partie se met en pause, le son se coupe et la partie est gardée pour la reprise.
+- Tout est embarqué, polices comprises : l'appli marche hors ligne.
+
+La CI (`.github/workflows/android.yml`) construit l'APK, le fait jouer au doigt sur un émulateur Android (`e2e/android.mjs` : exploration au bâton tactile, sac, bouton retour, arrière-plan, paysage) puis le publie dans les Releases à chaque fusion. Signature : secrets `ANDROID_KEYSTORE_BASE64` et `ANDROID_KEYSTORE_PASSWORD`, créés par `bash mobile/creer-cle.sh`.
+
 ## Technique
 
 - TypeScript strict, Vite, Canvas 2D, WebAudio entièrement synthétisé.

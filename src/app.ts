@@ -33,8 +33,8 @@ export class App {
   readonly input = new InputState();
   readonly renderer: Renderer;
   private hud: Hud;
-  private overlays: OverlayLayer;
-  private screenLayer: HTMLElement;
+  readonly overlays: OverlayLayer;
+  readonly screenLayer: HTMLElement;
   private deathT = 0;
   private t = 0;
   private threat = 0;
@@ -180,7 +180,7 @@ export class App {
   }
 
   /** Mise en veille : la partie en cours est gardée pour une reprise unique. */
-  private suspendGame(): void {
+  suspendGame(): void {
     const g = this.game;
     if (!g || g.s.mode !== 'playing' || this.bot) return;
     this.profile.suspend = { state: cloneState(g.s), savedAt: Date.now() };
