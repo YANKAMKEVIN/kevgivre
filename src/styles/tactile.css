@@ -129,3 +129,21 @@ body.touch-on .hud-buttons [data-testid='pause'] {
   width: 58px;
   height: 36px;
 }
+
+/* Au doigt, toute cible fait au moins 44 px (onglets, petits boutons, curseurs, cases à cocher). */
+body.touch-on .btn.small,
+body.touch-on .btn.tab,
+body.touch-on .btn.chip,
+body.touch-on .hud-buttons [data-testid='pause'] {
+  min-height: 44px;
+  min-width: 44px;
+}
+body.touch-on .tbar .tbtn {
+  height: 44px;
+}
+body.touch-on input[type='range'] {
+  height: 44px;
+}
+body.touch-on .row {
+  min-height: 44px;
+}
