@@ -110,7 +110,13 @@ jobs:
           cores: 4
           ram-size: 6144M
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          # Rendu dans l'Android invité (-gpu guest), comme kevdrift, kevzen et kevlumen : avec
+          # swiftshader_indirect, le dessin de la WebView est traduit côté machine hôte par
+          # l'émulateur, et ce traducteur faisait mourir le processus de l'émulateur d'un coup
+          # (journal coupé net, port 5554 fermé, aucun rapport) environ 1 s après le début de
+          # la partie, au hasard d'un passage sur deux. En rendu invité, l'hôte ne reçoit que
+          # l'image finale.
+          emulator-options: -no-window -gpu guest -noaudio -no-boot-anim -camera-back none
           script: npm run mobile:test -- kevgivre-debug.apk
       - name: Captures et journal
         if: always()
