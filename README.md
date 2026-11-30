@@ -61,7 +61,7 @@ L'APK se télécharge depuis le téléphone : <https://github.com/yankamkevin/ke
 - Quand l'appli passe derrière, la partie se met en pause, le son se coupe et la partie est gardée pour la reprise.
 - Tout est embarqué, polices comprises : l'appli marche hors ligne.
 
-La CI (`.github/workflows/android.yml`) construit l'APK, le fait jouer au doigt sur un émulateur Android (`e2e/android.mjs` : exploration au bâton tactile, sac, bouton retour, arrière-plan, paysage) puis le publie dans les Releases à chaque fusion. Signature : secrets `ANDROID_KEYSTORE_BASE64` et `ANDROID_KEYSTORE_PASSWORD`, créés par `bash mobile/creer-cle.sh`.
+La CI (`.github/workflows/android.yml`) construit l'APK, le fait jouer au doigt sur un émulateur Android (`e2e/android.mjs` : exploration au bâton tactile, sac, bouton retour, arrière-plan, paysage, travail du jeu par image : médiane ≤ 16 ms et 95 % ≤ 33 ms ; la cadence de l'émulateur sans carte graphique, 3 à 5 images/s, n'est donnée que pour information) puis le publie dans les Releases à chaque fusion. Signature : secrets `ANDROID_KEYSTORE_BASE64` et `ANDROID_KEYSTORE_PASSWORD`, créés par `bash mobile/creer-cle.sh`.
 
 ## Technique
 

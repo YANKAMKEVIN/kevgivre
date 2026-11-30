@@ -1,5 +1,6 @@
 import type { App } from './app';
 import { Bot } from './bot/bot';
+import { workStats } from './core/loop';
 import type { Difficulty, GameEvent } from './sim/types';
 
 declare global {
@@ -30,6 +31,9 @@ export interface KevApi {
   saveToSlot(i: number): boolean;
   /** Rejoue un événement de jeu côté interface (document lu, serrure à code, orgue, poêle). */
   emit(e: GameEvent): void;
+  /** Travail du jeu par image (simulation + rendu) depuis le dernier `resetWork()`. */
+  work(): { frames: number; p50: number; p95: number };
+  resetWork(): void;
 }
 
 export function installDebugApi(app: App): void {
@@ -59,6 +63,10 @@ export function installDebugApi(app: App): void {
     player: () => (app.game ? { x: app.game.s.p.x, y: app.game.s.p.y, cooldown: app.game.s.p.cooldown } : null),
     saveToSlot: (i) => app.saveToSlot(i),
     emit: (e) => app['onEvent'](e),
+    work: () => workStats(app.loop),
+    resetWork: () => {
+      app.loop.workCount = 0;
+    },
     endChapter: () => {
       const g = app.game;
       if (!g) return;
