@@ -11,7 +11,8 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: { baseURL: `http://localhost:${port}`, launchOptions },
-  webServer: { command: `npx vite preview --port ${port} --strictPort`, port, reuseExistingServer: !process.env.CI },
+  // Machine partagée : ne jamais réutiliser un serveur déjà lancé (ce pourrait être un autre jeu).
+  webServer: { command: `npx vite preview --port ${port} --strictPort`, port, reuseExistingServer: false },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], launchOptions } },
     { name: 'mobile', use: { ...devices['Pixel 7'], launchOptions } },

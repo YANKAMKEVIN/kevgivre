@@ -240,7 +240,11 @@ export class Bot {
       g.playOrgan(['do', 'mi', 'sol', 'la', 'sol', 'mi']);
       this.advance();
     } else if (step.do === 'stove') {
-      manageChest(this.game, step.take ?? []);
+      manageChest(
+        this.game,
+        step.take ?? [],
+        this.route.some((r, i) => i > this.index && r.do === 'boss' && r.zone === step.zone),
+      );
       g.payForSave();
       this.advance();
     } else if (this.stepDone(e)) {

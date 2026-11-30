@@ -61,18 +61,20 @@ npm run check      # types + tailles (400 lignes max par fichier) + lint + tests
 npm run e2e        # Playwright : bureau + mobile, parcours complet par le bot
 ```
 
-- **Tests unitaires** (Vitest, 221 tests) : cohérence des 14 cartes (accessibilité, clés, codes, sorties réciproques),
+- **Tests unitaires** (Vitest, 230 tests) : cohérence des 14 cartes (accessibilité, clés, codes, sorties réciproques),
   inventaire et combinaisons (sac plein compris), règles (froid, poêle, résurrection des Gelés, difficulté, mort et
   reprise, codes, orgue), IA des ennemis (vue, ouïe du Veilleur, armement, bonds, contournement A\*, séparation),
   combat (couteau, revolver, fusil, fusées, feu, boss), interactions et événements scénarisés, A\* et collisions,
   boucle à pas fixe, sauvegarde (migrations, enveloppe tronquée, réparation des parties, stockage bloqué), et
   **campagne complète des deux chapitres** jouée par le bot sur plusieurs graines et difficultés, **Blizzard compris**
-  (le bot esquive les bonds et les salves et recule devant les coups armés), y compris après une mort (« réessayer »)
-  et après un rechargement de sauvegarde. `npx tsx scripts/sweep.ts blizzard 1-24` mesure le taux de réussite du bot.
+  (le bot esquive les bonds et les salves, recule devant les coups armés, reprend soins et munitions dans la malle
+  avant chaque boss), y compris après une mort (« réessayer ») et après un rechargement de sauvegarde. Les graines
+  Blizzard 1 à 24 sont toutes jouées en CI. `npx tsx scripts/sweep.ts blizzard 1-100` mesure le taux de réussite
+  du bot (98/100 sans « réessayer », Hiver 40/40).
 - **Navigateur** : parcours d'interface sur bureau et sur téléphone, partie complète jusqu'à la fin par le bot,
   sauvegarde corrompue, stockage bloqué, onglet caché (pause et arrêt de la boucle), changement de densité de pixels.
 - **CI bloquante** : GitHub Pages n'est publié que si tout passe, y compris la garde de taille (`npm run sizes` :
-  aucun fichier de code de plus de 400 lignes).
+  aucun fichier de code ni de style de plus de 400 lignes ; les styles sont rangés par écran dans `src/styles/`).
 
 ## Développement
 
