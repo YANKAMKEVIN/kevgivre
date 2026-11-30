@@ -110,7 +110,7 @@ jobs:
           cores: 4
           ram-size: 6144M
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
           script: npm run mobile:test -- kevgivre-debug.apk
       - name: Diagnostic temporaire (émulateur mort ?)
         if: failure()
