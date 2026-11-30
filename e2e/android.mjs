@@ -59,7 +59,12 @@ try {
   // Nouvelle partie au doigt.
   await tapOn(page, '[data-testid=new-game]');
   await until(page, 'difficulté', () => !!document.querySelector('[data-testid=diff-hiver]'));
-  await tapOn(page, '[data-testid=diff-hiver]');
+  // L'écran de difficulté arrive en fondu : si le premier toucher tombe pendant l'animation, on retouche.
+  await sleep(800);
+  for (let k = 0; k < 3 && (await page.evaluate(() => window.__kev.state())) !== 'playing'; k++) {
+    if (await page.evaluate(() => !!document.querySelector('[data-testid=diff-hiver]'))) await tapOn(page, '[data-testid=diff-hiver]');
+    await page.waitForFunction(() => window.__kev.state() === 'playing', null, { timeout: 8000 }).catch(() => {});
+  }
   if (!(await until(page, 'la partie commence', () => window.__kev.state() === 'playing', 20000))) throw new Error("la partie n'a pas commencé");
   await sleep(1500);
 
