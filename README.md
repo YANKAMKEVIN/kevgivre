@@ -32,14 +32,21 @@ Jouable sur ordinateur (clavier, souris, manette) et sur mobile (joystick et bou
 
 ### Commandes
 
-| Action                        | Clavier / souris              | Manette          | Tactile                    |
-| ----------------------------- | ----------------------------- | ---------------- | -------------------------- |
-| Marcher / courir              | ZQSD ou WASD, Maj pour courir | stick gauche, L3 | joystick (à fond = course) |
-| Viser (précision croissante)  | clic droit ou K               | gâchette gauche  | Viser (maintenu)           |
-| Tirer / frapper               | clic gauche ou J              | gâchette droite  | Tirer                      |
-| Agir (ramasser, lire, ouvrir) | E ou Espace                   | A                | Action                     |
-| Recharger / fusée             | R / F                         | X / B            | Rech. / Fusée              |
-| Inventaire / carte / pause    | Tab / M / Échap               | Select / Start   | Sac / Carte / ❚❚           |
+| Action                        | Clavier / souris              | Manette           | Tactile                    |
+| ----------------------------- | ----------------------------- | ----------------- | -------------------------- |
+| Marcher / courir              | ZQSD ou WASD, Maj pour courir | stick gauche, L3  | joystick (à fond = course) |
+| Viser (précision croissante)  | clic droit ou K               | gâchette gauche   | Viser (maintenu)           |
+| Tirer / frapper               | clic gauche ou J              | gâchette droite   | Tirer                      |
+| Agir (ramasser, lire, ouvrir) | E ou Espace                   | A                 | Action                     |
+| Recharger / fusée             | R / F                         | X / B             | Rech. / Fusée              |
+| Inventaire / carte / pause    | Tab / M / Échap               | Select / Start    | Sac / Carte / ❚❚           |
+| Menus : aller, valider        | flèches (ou Tab), Entrée      | croix ou stick, A | toucher                    |
+| Menus : revenir               | Échap                         | B                 | Retour                     |
+
+Tous les menus se pilotent sans souris : à l'ouverture, le bouton principal a le focus (contour ambré), Tab reste
+dans le menu, et un appui fait dans un menu (Entrée, Espace, A, B…) ne devient jamais une action en jeu. Dans le
+sac, Tab le referme ; dans la serrure à code, on peut taper les chiffres puis Entrée. Au doigt, chaque cible fait
+au moins 44 px, du petit Android (320 px) à l'iPhone SE couché.
 
 ## Appli Android
 
@@ -76,7 +83,7 @@ npm run check      # types + tailles (400 lignes max par fichier) + lint + tests
 npm run e2e        # Playwright : bureau + mobile, parcours complet par le bot
 ```
 
-- **Tests unitaires** (Vitest, 230 tests) : cohérence des 14 cartes (accessibilité, clés, codes, sorties réciproques),
+- **Tests unitaires** (Vitest, 247 tests) : cohérence des 14 cartes (accessibilité, clés, codes, sorties réciproques),
   inventaire et combinaisons (sac plein compris), règles (froid, poêle, résurrection des Gelés, difficulté, mort et
   reprise, codes, orgue), IA des ennemis (vue, ouïe du Veilleur, armement, bonds, contournement A\*, séparation),
   combat (couteau, revolver, fusil, fusées, feu, boss), interactions et événements scénarisés, A\* et collisions,
@@ -87,9 +94,20 @@ npm run e2e        # Playwright : bureau + mobile, parcours complet par le bot
   Blizzard 1 à 24 sont toutes jouées en CI. `npx tsx scripts/sweep.ts blizzard 1-100` mesure le taux de réussite
   du bot (98/100 sans « réessayer », Hiver 40/40).
 - **Navigateur** : parcours d'interface sur bureau et sur téléphone, partie complète jusqu'à la fin par le bot,
-  sauvegarde corrompue, stockage bloqué, onglet caché (pause et arrêt de la boucle), changement de densité de pixels.
+  sauvegarde corrompue, stockage bloqué, onglet caché (pause et arrêt de la boucle), changement de densité de pixels,
+  menus au clavier seul et à la manette simulée (`e2e/clavier-manette.spec.ts`), et sur quatre téléphones debout et
+  couchés, chaque bouton de chaque menu mesuré (≥ 44 px, dans l'écran, non recouvert : `e2e/petits-ecrans.spec.ts`).
+  Tout nouvel écran ou bouton y ajoute son cas.
 - **CI bloquante** : GitHub Pages n'est publié que si tout passe, y compris la garde de taille (`npm run sizes` :
   aucun fichier de code ni de style de plus de 400 lignes ; les styles sont rangés par écran dans `src/styles/`).
+
+## À décider par Kevin
+
+- **Bouchon dans la chapelle** : trois ennemis collés à Élise (un Veilleur et deux Gelés) peuvent rester en
+  « poursuite » sans avancer ni frapper, coincés entre eux. Peu probable pour un joueur qui bouge, mais c'est du
+  comportement d'ennemi (game design) : rien n'a été changé.
+- **Focus d'entrée du choix de difficulté** : au clavier et à la manette, le focus arrive sur « Veilleuse » (la
+  première carte). Le mettre sur « Hiver » (« l'expérience prévue ») serait un choix de présentation.
 
 ## Développement
 
