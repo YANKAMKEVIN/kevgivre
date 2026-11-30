@@ -142,7 +142,12 @@ try {
   await rotate(page, 0);
 
   // « Quitter vers le titre » au doigt : la partie est gardée ; puis sortie par le bouton retour.
-  await tapOn(page, '[data-testid=quit]');
+  // Juste après le retour en portrait, Android peut encore avaler un toucher (rotation de l'écran
+  // en cours de finalisation) : on attend l'écran titre, et on retouche tant que la pause est là.
+  for (let k = 0; k < 3 && !(await page.evaluate(ecranTitre)); k++) {
+    if (await page.evaluate(() => !!document.querySelector('[data-testid=quit]'))) await tapOn(page, '[data-testid=quit]');
+    await page.waitForFunction(ecranTitre, null, { timeout: 8000 }).catch(() => {});
+  }
   await until(page, 'titre après « Quitter »', ecranTitre, 8000);
   check(await page.evaluate(() => !!document.querySelector('[data-testid=continue]')), 'partie gardée : « Reprendre » proposé au titre');
   await sleep(800);
