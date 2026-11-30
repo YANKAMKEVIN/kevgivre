@@ -265,7 +265,7 @@ export class Renderer {
     }
     if (!this.low) {
       g.globalAlpha = 0.05;
-      g.globalCompositeOperation = 'source-over'; // EXPÉRIENCE TEMPORAIRE
+      g.globalCompositeOperation = 'overlay';
       const ox = Math.floor(Math.random() * 160);
       const oy = Math.floor(Math.random() * 160);
       const pat = (this.grainPattern ??= g.createPattern(this.grain, 'repeat'));
