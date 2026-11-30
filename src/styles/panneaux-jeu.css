@@ -1,0 +1,210 @@
+/* Kevgivre — Panneaux de jeu : carte, souvenirs, énigmes, malle. Ordre de chargement : src/main.ts. */
+/* Carte */
+.chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.btn.chip {
+  padding: 6px 10px;
+  font-size: 12px;
+  border-radius: 20px;
+}
+.btn.chip.on {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+.map-wrap {
+  overflow: auto;
+  display: flex;
+  justify-content: center;
+  padding: 4px;
+  background: #1a140e;
+}
+.map-canvas {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+.legend {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--ink-dim);
+}
+.legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  vertical-align: -1px;
+}
+.lg-stove {
+  background: #d2691e;
+  border-radius: 50%;
+}
+.lg-open {
+  background: #3d7a4a;
+}
+.lg-locked {
+  background: #a33a32;
+}
+.lg-item {
+  background: #7a5b2e;
+  border-radius: 50%;
+}
+
+/* Souvenirs */
+.photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 14px;
+}
+.photo {
+  margin: 0;
+  background: #f6f1e4;
+  padding: 8px 8px 12px;
+  color: var(--paper-ink);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+}
+.photo:nth-child(odd) {
+  transform: rotate(-1.2deg);
+}
+.photo:nth-child(even) {
+  transform: rotate(1deg);
+}
+.photo-img {
+  aspect-ratio: 4/3;
+  background: #3a3226;
+}
+.photo-img img {
+  filter: sepia(0.9) contrast(1.1) brightness(0.85);
+}
+.photo figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.photo figcaption b {
+  font: 700 16px/1.1 var(--serif);
+}
+.photo.missing {
+  opacity: 0.35;
+}
+
+/* Énigmes */
+.kp-screen {
+  font: 40px/1 var(--type);
+  letter-spacing: 0.3em;
+  text-align: center;
+  padding: 12px;
+  background: #0d0f0c;
+  color: #9fe39a;
+  border: 1px solid rgba(207, 227, 238, 0.2);
+  text-shadow: 0 0 10px rgba(159, 227, 154, 0.6);
+}
+.kp-keys {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.btn.kp-key {
+  text-align: center;
+  font: 24px/1 var(--type);
+  padding: 16px 0;
+}
+.btn.kp-key.ok {
+  border-color: rgba(143, 208, 160, 0.6);
+}
+.shake {
+  animation: shake 0.4s;
+}
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(-8px);
+  }
+  40%,
+  80% {
+    transform: translateX(8px);
+  }
+}
+.staff {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px;
+  background: repeating-linear-gradient(180deg, transparent 0 9px, rgba(45, 36, 26, 0.35) 9px 10px), var(--paper);
+}
+.staff .n {
+  width: 44px;
+  text-align: center;
+  font: 700 18px/1.4 var(--serif);
+  color: rgba(45, 36, 26, 0.4);
+}
+.staff .n.on {
+  color: var(--paper-ink);
+}
+.organ-keys {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+.btn.organ-key {
+  text-align: center;
+  padding: 46px 0 12px;
+  background: linear-gradient(180deg, #f3ecd8, #cfc4a8);
+  color: var(--paper-ink);
+  border-color: #6e604a;
+  font: 700 16px/1 var(--serif);
+}
+.btn.organ-key:active {
+  background: linear-gradient(180deg, #e0d5b8, #b8ab8c);
+}
+
+/* Malle */
+.chest {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 560px) {
+  .chest {
+    grid-template-columns: 1fr;
+  }
+  .grid {
+    grid-template-columns: repeat(4, 58px);
+  }
+  .slot {
+    width: 58px;
+    height: 58px;
+  }
+}
+.chest-grid {
+  max-height: 300px;
+  overflow-y: auto;
+}
+.btn.slot-btn {
+  font-family: var(--type);
+  font-size: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bg-art img,
+  .ecg {
+    animation: none;
+  }
+}
+
+body.touch-on .prompt {
+  bottom: calc(44% + var(--safe-b));
+}
+
+.chapter-tag {
+  font: 13px/1 var(--type);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--amber);
+}

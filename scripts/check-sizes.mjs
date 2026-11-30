@@ -1,11 +1,11 @@
-// Garde de taille : aucun fichier de code de plus de MAX lignes (on découpe en modules).
+// Garde de taille : aucun fichier de code ni de style de plus de MAX lignes (on découpe en modules).
 // Utilisé par `npm run sizes`, `npm run check` et la CI. Usage : node scripts/check-sizes.mjs [max]
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const MAX = Number(process.argv[2] ?? 400);
 const ROOTS = ['src', 'tests', 'e2e', 'scripts'];
-const CODE = /\.(ts|tsx|js|mjs|cjs)$/;
+const CODE = /\.(ts|tsx|js|mjs|cjs|css)$/;
 
 function* walk(dir) {
   for (const name of readdirSync(dir)) {

@@ -1,0 +1,215 @@
+/* Kevgivre — panneaux en surimpression : sac, onglets, détail des objets, documents. Ordre de chargement : src/main.ts. */
+/* ——— Panneaux en surimpression ——— */
+.overlay-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(ellipse at center, rgba(5, 9, 14, 0.55), rgba(5, 9, 14, 0.88));
+  backdrop-filter: blur(3px);
+}
+.overlay-layer.on {
+  display: flex;
+}
+.panel {
+  position: relative;
+  width: min(820px, calc(100% - 20px));
+  max-height: calc(100% - 20px - var(--safe-t) - var(--safe-b));
+  overflow-y: auto;
+  touch-action: pan-y;
+  background: linear-gradient(180deg, rgba(14, 24, 36, 0.97), rgba(6, 11, 17, 0.98));
+  border: 1px solid rgba(207, 227, 238, 0.2);
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.7);
+  padding: 20px clamp(14px, 3vw, 28px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: rise 0.22s ease;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.panel.pause,
+.panel.keypad,
+.panel.stove {
+  width: min(460px, calc(100% - 20px));
+}
+.panel .screen {
+  position: static;
+  background: none;
+  animation: none;
+}
+.panel .sheet-box {
+  margin: 0;
+  width: 100%;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  background: none;
+}
+.panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.tabs {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.btn.tab {
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 8px 10px;
+  color: var(--ink-dim);
+  font-family: var(--serif);
+  font-size: 20px;
+  letter-spacing: 0;
+}
+.btn.tab.on {
+  color: var(--frost);
+  border-bottom-color: var(--amber);
+}
+.items {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 20px;
+}
+@media (max-width: 640px) {
+  .items {
+    grid-template-columns: 1fr;
+  }
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, 64px);
+  gap: 8px;
+}
+.slot {
+  width: 64px;
+  height: 64px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 40%, rgba(60, 90, 116, 0.35), rgba(5, 9, 14, 0.6));
+  border: 1px solid rgba(207, 227, 238, 0.2);
+  border-radius: 3px;
+  cursor: pointer;
+  padding: 0;
+}
+.slot.empty {
+  background: rgba(5, 9, 14, 0.35);
+  border-style: dashed;
+  cursor: default;
+}
+.slot.sel {
+  border-color: var(--amber);
+  box-shadow: 0 0 12px rgba(255, 179, 92, 0.35);
+}
+.slot.eq::after {
+  content: 'EN MAIN';
+  position: absolute;
+  top: 2px;
+  left: 3px;
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  color: var(--amber);
+}
+.qty {
+  position: absolute;
+  right: 4px;
+  bottom: 2px;
+  font: 13px var(--type);
+  color: var(--ink);
+  text-shadow: 0 1px 2px #000;
+}
+.inv-status {
+  margin-top: 10px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--ink-dim);
+  gap: 12px;
+}
+.detail {
+  border-left: 1px solid rgba(207, 227, 238, 0.12);
+  padding-left: 18px;
+  min-height: 180px;
+}
+.detail h3 {
+  margin: 6px 0;
+}
+.detail p {
+  font: 500 17px/1.5 var(--serif);
+  color: var(--ink);
+}
+.actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.doc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.btn.doc-item {
+  font: 15px/1.3 var(--type);
+  background: rgba(236, 227, 204, 0.06);
+}
+
+/* Documents : papier jauni */
+.panel.reader {
+  background: none;
+  border: none;
+  box-shadow: none;
+  width: min(640px, calc(100% - 20px));
+}
+.paper {
+  background:
+    radial-gradient(ellipse at 20% 0%, rgba(255, 255, 255, 0.35), transparent 60%),
+    radial-gradient(ellipse at 90% 100%, rgba(120, 90, 40, 0.25), transparent 60%), var(--paper);
+  color: var(--paper-ink);
+  padding: 26px clamp(18px, 4vw, 36px);
+  box-shadow:
+    0 20px 60px rgba(0, 0, 0, 0.7),
+    inset 0 0 60px rgba(120, 90, 40, 0.25);
+  transform: rotate(-0.4deg);
+}
+.paper h3 {
+  font: 700 26px/1.15 var(--serif);
+  color: var(--paper-ink);
+  margin: 0 0 12px;
+}
+.paper p {
+  font: 16px/1.6 var(--type);
+  margin: 0 0 12px;
+}
+.paper .btn {
+  color: var(--paper-ink);
+  background: rgba(45, 36, 26, 0.08);
+  border-color: rgba(45, 36, 26, 0.4);
+}
+.doc-art {
+  float: right;
+  width: 38%;
+  aspect-ratio: 3/4;
+  margin: 0 0 10px 16px;
+  border: 6px solid #fbf7ea;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  transform: rotate(2deg);
+}
+.doc-art img {
+  filter: sepia(0.5) contrast(1.05);
+}
