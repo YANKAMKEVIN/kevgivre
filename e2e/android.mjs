@@ -8,6 +8,8 @@
  * Lancer : npm run mobile:test -- [chemin/vers/app.apk]
  * (APK de debug par défaut : il autorise l'inspection de la WebView par adb)
  */
+import { spawn } from 'node:child_process';
+import { createWriteStream, mkdirSync, readFileSync } from 'node:fs';
 import { back, check, diag, finish, front, homeAndBack, inForeground, launch, measureFps, MIN_FPS, rotate, screenPoint, sh, shot, sleep, tapOn, until, VERSION } from './android-kit.mjs';
 
 const APK = process.argv[2] || 'android/app/build/outputs/apk/debug/app-debug.apk';
@@ -30,6 +32,18 @@ async function enJeu(page) {
     await sleep(500);
   }
 }
+
+// Journal d'Android en continu dans un fichier : il reste lisible même si la WebView ou l'émulateur s'arrête net.
+mkdirSync('e2e/out', { recursive: true });
+const journal = createWriteStream('e2e/out/logcat-continu.txt');
+const logcat = spawn('adb', ['logcat', '-v', 'time'], { stdio: ['ignore', 'pipe', 'ignore'] });
+logcat.stdout.pipe(journal);
+const finJournal = () => {
+  logcat.kill();
+  const lignes = readFileSync('e2e/out/logcat-continu.txt', 'utf8').split('\n');
+  const utiles = lignes.filter((l) => /chromium|WebView|renderer|lowmem|lmkd|kill|crash|SIGSEGV|OOM|ActivityManager|ActivityTaskManager|Capacitor|AndroidRuntime|DEBUG|libc|watchdog|Zygote/i.test(l));
+  console.log(`      journal continu (${lignes.length} lignes), dernières lignes utiles :\n${utiles.slice(-80).map((l) => '      | ' + l.trim()).join('\n')}`);
+};
 
 let error = null;
 try {
@@ -132,6 +146,7 @@ try {
   if (!check(!(await inForeground()), "retour depuis le titre : l'appli se ferme")) await diag('retour au titre');
 } catch (e) {
   error = e;
+  finJournal();
   if (/closed/.test(String(e))) {
     await diag('page de la WebView fermée').catch(() => {});
     console.log((await sh('logcat -d -v time').catch(() => '')).split('\n').filter((l) => /chromium|WebView|renderer|lowmem|lmkd|kill|crash|SIGSEGV|OOM/i.test(l)).slice(-40).map((l) => '      | ' + l.trim()).join('\n'));
