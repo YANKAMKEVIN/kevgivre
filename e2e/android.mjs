@@ -65,7 +65,11 @@ try {
     if (await page.evaluate(() => !!document.querySelector('[data-testid=diff-hiver]'))) await tapOn(page, '[data-testid=diff-hiver]');
     await page.waitForFunction(() => window.__kev.state() === 'playing', null, { timeout: 8000 }).catch(() => {});
   }
-  if (!(await until(page, 'la partie commence', () => window.__kev.state() === 'playing', 20000))) throw new Error("la partie n'a pas commencé");
+  // La partie a pu démarrer puis passer en pause si l'écran d'accueil d'Android est repassé devant.
+  if (!(await until(page, 'la partie commence', () => ['playing', 'overlay'].includes(window.__kev.state()), 20000))) {
+    throw new Error(`la partie n'a pas commencé (état : ${await page.evaluate(() => window.__kev.state())}, écran : ${await page.evaluate(() => document.querySelector('.screen-layer [data-screen]')?.dataset.screen ?? 'aucun')})`);
+  }
+  await enJeu(page);
   await sleep(1500);
 
   // Bâton tactile : un vrai glissement du pouce vers le haut fait avancer Agathe.
