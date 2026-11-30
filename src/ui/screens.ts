@@ -85,14 +85,18 @@ export function loadScreen(p: Profile, load: (i: number) => void, back: () => vo
 
 /** Paramètres (volumes, vibrations, confort visuel). */
 export function settingsScreen(st: Settings, change: (s: Settings) => void, back: () => void): HTMLElement {
+  // Chaque réglage part des valeurs courantes (pas de celles à l'ouverture) : sinon toucher
+  // aux vibrations après le volume remettait le volume d'avant.
+  let cur = { ...st };
+  const set = (patch: Partial<Settings>): void => change((cur = { ...cur, ...patch }));
   const range = (label: string, key: 'music' | 'sfx'): HTMLElement => {
     const input = h('input', { type: 'range', min: 0, max: 100, value: Math.round(st[key] * 100), 'data-testid': `set-${key}` });
-    input.addEventListener('input', () => change({ ...st, [key]: Number(input.value) / 100 }));
+    input.addEventListener('input', () => set({ [key]: Number(input.value) / 100 }));
     return h('label.row', {}, h('span', {}, label), input);
   };
   const toggle = (label: string, key: 'vibration' | 'reducedMotion' | 'lowQuality'): HTMLElement => {
     const input = h('input', { type: 'checkbox', checked: st[key], 'data-testid': `set-${key}` });
-    input.addEventListener('change', () => change({ ...st, [key]: input.checked }));
+    input.addEventListener('change', () => set({ [key]: input.checked }));
     return h('label.row', {}, h('span', {}, label), input);
   };
   return h(
