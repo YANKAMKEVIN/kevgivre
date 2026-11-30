@@ -160,3 +160,18 @@ canvas.game {
     transform: scale(1.1) translate(-1.5%, -1%);
   }
 }
+
+/* Focus des menus (clavier et manette) : contour ambré sur tout ce qui se choisit. La classe
+   nav-visible (posée par la navigation au clavier ou à la manette) le montre même après un clic. */
+.card:is(:focus-visible, .nav-visible :focus),
+.slot:is(:focus-visible, .nav-visible :focus),
+.btn:is(.tab, .chip):is(:focus-visible, .nav-visible :focus),
+input:is(:focus-visible, .nav-visible :focus) {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}
+.nav-visible .btn:focus {
+  border-color: var(--amber);
+  background: linear-gradient(180deg, rgba(90, 70, 40, 0.65), rgba(30, 24, 18, 0.8));
+  outline: none;
+}

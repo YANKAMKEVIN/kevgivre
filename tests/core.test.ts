@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FixedLoop, SIM_DT } from '../src/core/loop';
+import { FixedLoop, SIM_DT, workStats } from '../src/core/loop';
 import { angleDiff, approach, clamp, dist, dist2, formatTime, lerp, turnTowards } from '../src/core/math';
 import { hash2, Rng } from '../src/core/rng';
 
@@ -194,6 +194,31 @@ describe('boucle à pas fixe', () => {
     loop.start();
     for (let i = 0; i < 60; i++) f.frame(1000 / 60);
     expect(steps).toBeGreaterThanOrEqual(235);
+    loop.stop();
+  });
+  it('mesure le travail du jeu par image (simulation + rendu) : médiane et 95 %', () => {
+    const f = fakeFrames();
+    let cost = 2;
+    const loop = new FixedLoop(
+      () => undefined,
+      () => {
+        f.now.t += cost; // le rendu « coûte » `cost` ms
+      },
+    );
+    expect(workStats(loop)).toEqual({ frames: 0, p50: 0, p95: 0 });
+    loop.start();
+    for (let i = 0; i < 20; i++) {
+      cost = i === 19 ? 40 : 2;
+      f.frame(1000 / 60);
+    }
+    const w = workStats(loop);
+    expect(w.frames).toBe(20);
+    expect(w.p50).toBeCloseTo(2);
+    expect(w.p95).toBeCloseTo(40);
+    loop.workCount = 0;
+    expect(workStats(loop).frames).toBe(0);
+    for (let i = 0; i < 600; i++) f.frame(1000 / 60); // anneau : jamais plus de 512 images gardées
+    expect(workStats(loop).frames).toBe(512);
     loop.stop();
   });
 });

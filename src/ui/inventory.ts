@@ -124,6 +124,8 @@ export class InventoryPanel {
         ),
       );
     }
+    // Au clavier et à la manette, le sac s'ouvre sur la première case.
+    grid.firstElementChild?.setAttribute('data-autofocus', '');
     const hl = healthLabel(s.p.hp);
     const status = h(
       'div.inv-status',

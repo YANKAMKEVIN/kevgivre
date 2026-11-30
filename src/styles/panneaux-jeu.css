@@ -149,7 +149,9 @@
 }
 .organ-keys {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  /* Sept touches sur une ligne ; sur un téléphone étroit, elles passent à la ligne plutôt que
+     de descendre sous 44 px. */
+  grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
   gap: 4px;
 }
 .btn.organ-key {

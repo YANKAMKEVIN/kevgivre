@@ -18,12 +18,16 @@ export class InputState {
   private padPrev = new Set<number>();
   private padNow = new Set<number>();
   onCommand: (c: UiCommand) => void = () => {};
+  /** Un menu a la main : ses touches ne sont ni des commandes ni des actions de jeu. */
+  menuActive: () => boolean = () => false;
+  /** Après un menu, les boutons de manette encore enfoncés sont ignorés jusqu'au relâchement. */
+  private absorbPad = false;
   /** Centre de l'écran (position d'Élise) pour la visée à la souris. */
   center = { x: 0, y: 0 };
 
   attach(target: HTMLElement): void {
     window.addEventListener('keydown', (e) => {
-      if (e.repeat) return;
+      if (e.repeat || this.menuActive()) return;
       const k = e.code;
       if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(k)) e.preventDefault();
       this.keys.add(k);
@@ -74,6 +78,11 @@ export class InputState {
     pad.buttons.forEach((b, i) => {
       if (b.pressed) this.padNow.add(i);
     });
+    if (this.absorbPad) {
+      // A, B ou Start qui viennent de refermer un menu ne deviennent pas une action en jeu.
+      this.padPrev = new Set(this.padNow);
+      this.absorbPad = false;
+    }
     const dead = (v: number): number => (Math.abs(v) < 0.18 ? 0 : v);
     const pressedPad = (i: number): boolean => this.padNow.has(i) && !this.padPrev.has(i);
     if (pressedPad(9)) this.onCommand('pause');
@@ -140,5 +149,6 @@ export class InputState {
     this.mouse.right = false;
     this.touchMove = { x: 0, y: 0 };
     this.touchAim = false;
+    this.absorbPad = true;
   }
 }

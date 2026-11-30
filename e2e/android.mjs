@@ -2,7 +2,7 @@
  * Parcours complet de l'appli Android de KEVGIVRE sur un vrai Android (émulateur de la CI ou
  * téléphone branché en USB) : installation, démarrage, polices embarquées, pont natif, menus au
  * doigt, vraie exploration au doigt (bâton tactile, sac), bouton retour (menus, sac, pause,
- * titre), arrière-plan (partie en pause et gardée), paysage, cadence d'images, reprise au titre,
+ * titre), arrière-plan (partie en pause et gardée), paysage, travail du jeu par image, reprise au titre,
  * puis sortie de l'appli.
  *
  * Lancer : npm run mobile:test -- [chemin/vers/app.apk]
@@ -10,7 +10,7 @@
  */
 import { spawn } from 'node:child_process';
 import { createWriteStream, mkdirSync, readFileSync } from 'node:fs';
-import { back, check, diag, finish, front, homeAndBack, inForeground, launch, measureFps, MIN_FPS, rotate, screenPoint, sh, shot, sleep, tapOn, until, VERSION } from './android-kit.mjs';
+import { back, check, diag, finish, front, homeAndBack, inForeground, launch, MAX_WORK_P50, MAX_WORK_P95, measureFrames, rotate, screenPoint, sh, shot, sleep, tapOn, until, VERSION } from './android-kit.mjs';
 
 const APK = process.argv[2] || 'android/app/build/outputs/apk/debug/app-debug.apk';
 const etat = (page) => page.evaluate(() => window.__kev.state());
@@ -102,8 +102,13 @@ try {
   await shot('2-exploration');
 
   await enJeu(page);
-  const fps = await measureFps(page);
-  check(fps >= MIN_FPS, `cadence en exploration : ${fps.toFixed(0)} images/s (minimum ${MIN_FPS} sur l'émulateur sans carte graphique)`);
+  // Perf : le travail du jeu par image est jugé ; la cadence (affichage de l'émulateur) est donnée pour information.
+  const { fps, work } = await measureFrames(page);
+  console.log(`      cadence en exploration : ${fps.toFixed(1)} images/s (affichage de l'émulateur, pour information)`);
+  check(
+    work.frames >= 5 && work.p50 <= MAX_WORK_P50 && work.p95 <= MAX_WORK_P95,
+    `travail du jeu par image en exploration : médiane ${work.p50.toFixed(1)} ms (max ${MAX_WORK_P50}), 95 % sous ${work.p95.toFixed(1)} ms (max ${MAX_WORK_P95}), ${work.frames} images`,
+  );
 
   // Sac au doigt : le retour le referme ; en exploration, le retour ouvre la pause, puis la referme.
   await enJeu(page);
@@ -137,7 +142,12 @@ try {
   await rotate(page, 0);
 
   // « Quitter vers le titre » au doigt : la partie est gardée ; puis sortie par le bouton retour.
-  await tapOn(page, '[data-testid=quit]');
+  // Juste après le retour en portrait, Android peut encore avaler un toucher (rotation de l'écran
+  // en cours de finalisation) : on attend l'écran titre, et on retouche tant que la pause est là.
+  for (let k = 0; k < 3 && !(await page.evaluate(ecranTitre)); k++) {
+    if (await page.evaluate(() => !!document.querySelector('[data-testid=quit]'))) await tapOn(page, '[data-testid=quit]');
+    await page.waitForFunction(ecranTitre, null, { timeout: 8000 }).catch(() => {});
+  }
   await until(page, 'titre après « Quitter »', ecranTitre, 8000);
   check(await page.evaluate(() => !!document.querySelector('[data-testid=continue]')), 'partie gardée : « Reprendre » proposé au titre');
   await sleep(800);

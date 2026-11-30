@@ -7,6 +7,11 @@ export class OverlayLayer {
   readonly el = h('div.overlay-layer');
   private current: OverlayEl | null = null;
 
+  /** Surcouche ouverte, ou null. */
+  get open(): HTMLElement | null {
+    return this.current;
+  }
+
   constructor(private readonly hooks: { opened: () => void; closed: () => void }) {}
 
   show(el: OverlayEl): void {
