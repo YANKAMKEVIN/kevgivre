@@ -18,6 +18,12 @@ export class BotFighter {
   private fightId = '';
   private fightT = 0;
   private fightHp = 0;
+  /** Repli en cours : point de départ et durée, pour repérer un recul qui n'avance plus (acculé). */
+  private kiteX = 0;
+  private kiteY = 0;
+  private kiteT = 0;
+  /** Temps pendant lequel on renonce à reculer et l'on tire sur place. */
+  private holdT = 0;
 
   constructor(
     private readonly game: Game,
@@ -25,7 +31,7 @@ export class BotFighter {
   ) {}
 
   reset(): void {
-    [this.kiting, this.fightId, this.fightT] = [false, '', 0];
+    [this.kiting, this.fightId, this.fightT, this.holdT] = [false, '', 0, 0];
     this.ignore.clear();
   }
 
@@ -259,15 +265,17 @@ export class BotFighter {
     const a = Math.atan2(e.y - p.y, e.x - p.x);
     // Repli : on garde les ennemis de mêlée à distance avant de viser.
     const melee = e.type === 'gele' || e.type === 'veilleur' || e.type === 'docteur';
-    if (w !== 'couteau' && melee && (d < 1.9 || (this.kiting && d < 3))) {
-      const back = this.retreat(a, input);
+    this.holdT = Math.max(0, this.holdT - 1 / 60);
+    if (w !== 'couteau' && melee && this.holdT <= 0 && (d < 1.9 || (this.kiting && d < 3))) {
+      const back = this.retreat(a, input) && !this.cornered();
       this.kiting = back;
       if (back) return;
     } else {
       this.kiting = false;
     }
     // Fusée sur les groupes ou les cristaux.
-    if (e.type === 'mere' && d < 4.5) {
+    // On garde ses distances avec la Mère, sauf au couteau (plus rien d'autre) : il faut alors aller au contact.
+    if (e.type === 'mere' && d < 4.5 && w !== 'couteau') {
       input.mx = -Math.cos(a);
       input.my = -Math.sin(a);
       return;
@@ -328,6 +336,25 @@ export class BotFighter {
       this.fireToggle = !this.fireToggle;
       input.fire = this.fireToggle;
     }
+  }
+
+  /**
+   * Recul qui n'avance plus (contre un mur, des ennemis bloqués en face) : au bout de 1,5 s sans
+   * s'être éloigné de 0,8 case, on cesse de reculer pendant 3 s et l'on tire sur place.
+   * Sans cela, le bot oscillait indéfiniment devant un groupe immobile et mourait de froid.
+   */
+  private cornered(): boolean {
+    const p = this.game.s.p;
+    if (!this.kiting) {
+      [this.kiteX, this.kiteY, this.kiteT] = [p.x, p.y, 0];
+      return false;
+    }
+    this.kiteT += 1 / 60;
+    if (this.kiteT < 1.5) return false;
+    const stuck = dist(p.x, p.y, this.kiteX, this.kiteY) < 0.8;
+    [this.kiteX, this.kiteY, this.kiteT] = [p.x, p.y, 0];
+    if (stuck) this.holdT = 3;
+    return stuck;
   }
 
   /** Recule en s'éloignant de l'angle `a` ; renvoie false si on est acculé. */

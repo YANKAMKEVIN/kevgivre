@@ -21,17 +21,38 @@ export function makeRoom(g: Game): void {
   }
 }
 
-export function manageChest(g: Game, take: readonly ItemId[]): void {
+/** Avant un boss : soins et munitions repris dans la malle, par ordre de priorité. */
+const BOSS_KIT: readonly ItemId[] = ['pansement', 'alcool', 'compresse', 'fusee', 'balles', 'cartouches'];
+
+/**
+ * Rangement de la malle au poêle. `take` : objets repris. `boss` : dernier poêle avant un boss,
+ * on remplit le sac avec les soins et les munitions laissés dans la malle (BOSS_KIT) au lieu
+ * de garder des cases libres.
+ */
+export function manageChest(g: Game, take: readonly ItemId[], boss = false): void {
   const s = g.s;
   for (const id of take) {
     const i = s.chest.findIndex((x) => x.id === id);
     if (i >= 0) g.fromChest(i);
   }
-  // Piles en double (huile, balles…) : on garde la première.
+  const keep = boss ? [...take, ...BOSS_KIT] : take;
+  if (boss) {
+    for (const id of BOSS_KIT) {
+      // Une pile peut n'être reprise qu'en partie (complément d'une pile du sac) : on continue tant qu'il y a de la place.
+      const room = (): boolean => s.inv.length < s.cap || s.inv.some((x) => x.id === id && x.n < ITEMS[id].stack);
+      for (let guard = 0; guard < 20 && room(); guard++) {
+        const i = s.chest.findIndex((x) => x.id === id);
+        if (i < 0) break;
+        g.fromChest(i);
+      }
+    }
+  }
+  // Piles en double (huile, balles…) : on garde la première, sauf la trousse du boss.
   for (let i = s.inv.length - 1; i >= 0; i--) {
     const id = s.inv[i]!.id;
-    if (s.inv.findIndex((x) => x.id === id) < i) g.toChest(i);
+    if (!keep.includes(id) && s.inv.findIndex((x) => x.id === id) < i) g.toChest(i);
   }
+  if (boss) return;
   let guard = 0;
   while (s.cap - s.inv.length < 4 && guard++ < 10) {
     const id = STASH_ORDER.find(
