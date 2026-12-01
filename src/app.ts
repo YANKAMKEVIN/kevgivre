@@ -11,6 +11,7 @@ import { computeRank } from './sim/rank';
 import { cloneState, newGame, threatLevel } from './sim/state';
 import type { Difficulty, GameEvent } from './sim/types';
 import { wirePlatform } from './platform';
+import { Coach } from './ui/coach';
 import { clear, h } from './ui/dom';
 import { Hud } from './ui/hud';
 import { InventoryPanel, type InvTab } from './ui/inventory';
@@ -34,6 +35,7 @@ export class App {
   readonly input = new InputState();
   readonly renderer: Renderer;
   private hud: Hud;
+  readonly coach = new Coach(() => this.persist());
   readonly nav: MenuNav;
   readonly overlays: OverlayLayer;
   readonly screenLayer: HTMLElement;
@@ -65,7 +67,7 @@ export class App {
       },
     });
     this.screenLayer = h('div.screen-layer');
-    root.append(canvas, this.hud.el, this.overlays.el, this.screenLayer);
+    root.append(canvas, this.hud.el, this.coach.el, this.overlays.el, this.screenLayer);
     this.input.attach(canvas);
     this.input.onCommand = (c): void => this.command(c);
     this.nav = appMenus(this);
@@ -180,6 +182,7 @@ export class App {
     this.setState('playing');
     this.sound.ambience(game.zone.def.ambience);
     this.hud.zoneCard(game.s.zone);
+    this.coach.begin(game);
   }
 
   /** Mise en veille : la partie en cours est gardée pour une reprise unique. */
@@ -225,6 +228,7 @@ export class App {
     this.input.center = this.renderer.toScreen(g.s.p.x, g.s.p.y, this.input.center);
     if (this.state === 'playing') {
       this.hud.update(g, g.currentInteraction(), dt);
+      this.coach.update(g, this.profile, !this.bot);
       this.threat = threatLevel(g.s);
       this.sound.update(dt, g.s.p.hp, this.threat);
     }
@@ -236,6 +240,7 @@ export class App {
     this.sound.onEvent(e);
     this.renderer.fx.onEvent(e);
     const human = !this.bot;
+    this.coach.onEvent(e);
     switch (e.t) {
       case 'msg':
         this.hud.message(e.text);
@@ -345,14 +350,14 @@ export class App {
   // ——— Fins de partie ———
 
   private showDeath(): void {
+    const g = this.game;
+    if (!g) return;
     const retry = (): void => {
-      const g = this.game;
-      if (!g) return;
       g.retryFromCheckpoint();
       g.s.mode = 'playing';
       this.begin(g);
     };
-    this.showScreen(deathMenu(this.profile, this.menus, { retry, title: () => this.showTitle(), self: () => this.showDeath() }));
+    this.showScreen(deathMenu(this.profile, this.menus, g.s, { retry, title: () => this.showTitle() }));
   }
 
   private finish(good: boolean, chapter: 1 | 2): void {
