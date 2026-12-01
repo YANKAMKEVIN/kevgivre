@@ -12,6 +12,20 @@ Deux chapitres qui se suivent dans la même partie :
 
 Jouable sur ordinateur (clavier, souris, manette) et sur mobile (joystick et boutons tactiles).
 
+## Premiers pas (version 1.3)
+
+- **Accueil à un seul gros bouton** sous le pouce (« Jouer », « Nouvelle partie » ou « Reprendre »), centré à 75 % de la
+  hauteur sur un téléphone debout ; Charger, Galerie et Paramètres passent en boutons discrets. Une seule couleur
+  d'action, l'ambre de la lanterne, avec un texte gras lisible (contraste d'au moins 4,5:1).
+- **Deux touchers avant de jouer** : « Jouer », puis la difficulté.
+- **Premiers gestes guidés**, une règle à la fois : une main fantôme glisse sur le bâton (marcher), puis touche
+  « Action » dès qu'un objet est à portée ; la cible reste éclairée, le reste s'assombrit, et la main ne prend aucun
+  toucher. Au clavier, seule la consigne s'affiche. Une fois appris, le guidage ne revient plus (gardé dans la
+  sauvegarde, format v4).
+- **Fins de chapitre** : un surtitre qui change d'une partie à l'autre, une phrase qui nomme la performance (temps,
+  combats, sauvegardes, morts), puis la prochaine récompense ; tout arrive en file, toutes les 300 ms.
+- **Mort** : courte, elle dit ce qui a tué Élise et la règle qui l'aurait sauvée ; « Réessayer » relance d'un toucher.
+
 ## Le jeu
 
 - **14 zones** reliées entre elles. Chapitre I : la cour d'honneur, le pavillon central, l'aile des soins, l'aile des
@@ -98,7 +112,7 @@ npm run check      # types + tailles (400 lignes max par fichier) + lint + tests
 npm run e2e        # Playwright : bureau + mobile, parcours complet par le bot
 ```
 
-- **Tests unitaires** (Vitest, 247 tests) : cohérence des 14 cartes (accessibilité, clés, codes, sorties réciproques),
+- **Tests unitaires** (Vitest, 277 tests) : cohérence des 14 cartes (accessibilité, clés, codes, sorties réciproques),
   inventaire et combinaisons (sac plein compris), règles (froid, poêle, résurrection des Gelés, difficulté, mort et
   reprise, codes, orgue), IA des ennemis (vue, ouïe du Veilleur, armement, bonds, contournement A\*, séparation),
   combat (couteau, revolver, fusil, fusées, feu, boss), interactions et événements scénarisés, A\* et collisions,
@@ -112,7 +126,10 @@ npm run e2e        # Playwright : bureau + mobile, parcours complet par le bot
   sauvegarde corrompue, stockage bloqué, onglet caché (pause et arrêt de la boucle), changement de densité de pixels,
   menus au clavier seul et à la manette simulée (`e2e/clavier-manette.spec.ts`), et sur quatre téléphones debout et
   couchés, chaque bouton de chaque menu mesuré (≥ 44 px, dans l'écran, non recouvert : `e2e/petits-ecrans.spec.ts`).
-  Tout nouvel écran ou bouton y ajoute son cas.
+  Tout nouvel écran ou bouton y ajoute son cas. La **grille top 10** (`e2e/grille.spec.ts`, téléphone debout) mesure
+  le bouton principal (taille et hauteur), les touchers avant de jouer (2 au plus), le premier geste (moins de 10 s),
+  la main fantôme (visible, traversée par le toucher, puis disparue), les contrastes et les cibles ; la palette est
+  vérifiée en protanopie, deutéranopie et tritanopie (`tests/palette.test.ts`).
 - **CI bloquante** : GitHub Pages n'est publié que si tout passe, y compris la garde de taille (`npm run sizes` :
   aucun fichier de code ni de style de plus de 400 lignes ; les styles sont rangés par écran dans `src/styles/`).
 
