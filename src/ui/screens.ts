@@ -1,20 +1,27 @@
 import { PHOTOS } from '../data/photos';
 import type { Profile, Settings } from '../save/save';
 import { DIFFICULTIES } from '../sim/difficulty';
+import { DEATH_REASONS, type DeathCause } from '../sim/praise';
 import type { Difficulty } from '../sim/types';
 import { art, button, formatClock, h } from './dom';
 import { slotSummary } from './stove';
 
-/** Écran titre. */
+/**
+ * Écran titre : un seul gros bouton d'action sous le pouce (« Jouer », « Nouvelle partie » ou
+ * « Reprendre »), le reste en boutons discrets.
+ */
 export function titleScreen(
   p: Profile,
   a: { cont: (() => void) | null; play: () => void; load: () => void; settings: () => void; gallery: () => void },
 ): HTMLElement {
-  const menu = h('nav.menu.title-menu');
-  if (a.cont) menu.append(button('Reprendre', a.cont, 'primary', 'continue'));
-  menu.append(
-    button('Nouvelle partie', a.play, a.cont ? '' : 'primary', 'new-game'),
-    button('Charger', a.load, '', 'load', !p.slots.some(Boolean)),
+  const saved = p.slots.some(Boolean);
+  const cta = a.cont
+    ? button('Reprendre', a.cont, 'primary cta', 'continue')
+    : button(saved ? 'Nouvelle partie' : 'Jouer', a.play, 'primary cta', 'new-game');
+  const more = h('nav.title-more', { 'aria-label': 'Autres choix' });
+  if (a.cont) more.append(button('Nouvelle partie', a.play, 'ghost', 'new-game'));
+  more.append(
+    button('Charger', a.load, 'ghost', 'load', !saved),
     button('Galerie', a.gallery, 'ghost', 'gallery'),
     button('Paramètres', a.settings, 'ghost', 'settings'),
   );
@@ -39,8 +46,8 @@ export function titleScreen(
         {},
         'Sanatorium du Mont Vaurel, hiver 1958. Une lanterne, quelques allumettes, et votre frère quelque part sous la glace.',
       ),
-      menu,
       best,
+      h('div.title-actions', {}, cta, more),
     ),
     h('div.foot', {}, 'Survival horror original · clavier, manette ou tactile'),
   );
@@ -55,7 +62,7 @@ export function difficultyScreen(p: Profile, pick: (d: Difficulty) => void, back
     const card = h(
       'button.card',
       { type: 'button', 'data-testid': `diff-${id}`, disabled: locked, class: `card diff-${id}` },
-      h('h3', {}, d.label),
+      h('h3', {}, locked ? `${d.label} · verrouillé` : d.label),
       h('p', {}, locked ? 'Terminez le jeu une première fois pour affronter le Blizzard.' : d.desc),
     );
     card.addEventListener('click', () => !locked && pick(id));
@@ -233,23 +240,29 @@ export function pauseMenu(a: { resume: () => void; bag: () => void; settings: ()
   );
 }
 
-/** Écran de mort. */
-export function deathScreen(a: { retry: () => void; load: (() => void) | null; title: () => void }): HTMLElement {
+/** Écran de mort : court, il dit ce qui a tué Élise et la règle qui l'aurait sauvée ; on réessaie d'un toucher. */
+export function deathScreen(
+  cause: DeathCause,
+  a: { retry: () => void; load: (() => void) | null; title: () => void },
+): HTMLElement {
+  const r = DEATH_REASONS[cause];
   return h(
     'section.screen.death',
-    { 'data-screen': 'death' },
+    { 'data-screen': 'death', 'data-cause': cause },
     art('game_over', 'bg-art'),
     h('div.death-veil'),
     h(
       'div.death-box',
       {},
       h('h2', {}, 'Le givre vous a prise'),
-      h('p', {}, 'La lanterne roule sur le sol et s’éteint.'),
+      h('p.why', { 'data-testid': 'death-why' }, r.why),
+      h('p.rule', {}, h('span.rule-mark', { 'aria-hidden': 'true' }, '✦'), ' ', r.rule),
       h(
         'nav.menu',
         {},
-        button('Réessayer depuis l’entrée de la zone', a.retry, 'primary', 'retry'),
-        a.load ? button('Charger un carnet', a.load, '', 'death-load') : '',
+        button('Réessayer', a.retry, 'primary cta', 'retry'),
+        h('p.retry-note', {}, 'Vous reprenez à l’entrée de la zone.'),
+        a.load ? button('Charger un carnet', a.load, 'ghost', 'death-load') : '',
         button('Écran titre', a.title, 'ghost', 'death-title'),
       ),
     ),

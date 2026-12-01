@@ -15,6 +15,11 @@
   --ok: #8fd0a0;
   --warn: #f0c060;
   --bad: #ff6a5a;
+  /* La seule couleur d'action : l'ambre de la lanterne, opaque pour garder le texte lisible. */
+  --action-hi: #a8561a;
+  --action-lo: #5a2a0e;
+  --action-ink: #fff3e0;
+  --action-edge: #2a1406;
   --serif: 'Cormorant Garamond', Georgia, serif;
   --type: 'Special Elite', 'Courier New', monospace;
   --sans: Inter, system-ui, sans-serif;
@@ -83,13 +88,38 @@ canvas.game {
   transform: translateY(1px);
 }
 .btn:disabled {
-  opacity: 0.38;
+  /* Grisé mais lisible : un contour en pointillés dit « indisponible » sans estomper le texte. */
+  color: var(--ink-dim);
+  border-style: dashed;
+  background: rgba(8, 14, 20, 0.7);
   cursor: not-allowed;
 }
-.btn.primary {
-  border-color: rgba(255, 179, 92, 0.7);
-  background: linear-gradient(180deg, rgba(224, 122, 46, 0.45), rgba(70, 34, 14, 0.8));
-  color: #fff3e0;
+.btn.primary,
+.btn.primary:hover:not(:disabled),
+.btn.primary:focus-visible,
+.nav-visible .btn.primary:focus {
+  border-color: var(--amber);
+  background: var(--action-lo) linear-gradient(180deg, var(--action-hi), var(--action-lo));
+  color: var(--action-ink);
+  text-shadow:
+    0 1px 0 var(--action-edge),
+    0 0 3px var(--action-edge);
+}
+.btn.primary:hover:not(:disabled),
+.btn.primary:focus-visible,
+.nav-visible .btn.primary:focus {
+  box-shadow:
+    0 0 0 2px var(--amber),
+    0 0 18px rgba(255, 179, 92, 0.45);
+}
+/* Bouton principal d'un écran : gros, centré, gras, au moins 240 × 52. */
+.btn.cta {
+  min-width: 240px;
+  min-height: 58px;
+  padding: 14px 24px;
+  font: 700 21px/1.15 var(--sans);
+  letter-spacing: 0.03em;
+  text-align: center;
 }
 .btn.ghost {
   background: rgba(8, 14, 20, 0.45);

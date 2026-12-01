@@ -61,8 +61,52 @@
   margin: 0 0 30px;
   max-width: 440px;
 }
+.title-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(380px, 100%);
+}
+.title-actions .cta {
+  width: 100%;
+}
+.title-more {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 8px;
+}
+.title-more .btn {
+  min-height: 44px;
+  padding: 10px 8px;
+  font-size: 14px;
+  text-align: center;
+}
+/* Téléphone debout : le bouton d'action sous le pouce, centré à 75 % de la hauteur. */
+@media (orientation: portrait) {
+  .title-box {
+    position: absolute;
+    inset: 0;
+    max-width: none;
+    margin: 0;
+    padding: calc(10vh + var(--safe-t)) 24px 0;
+  }
+  .title-actions {
+    position: absolute;
+    left: 50%;
+    top: 75%;
+    width: min(380px, calc(100% - 48px));
+    /* Le haut du bouton principal (58 px) à 29 px au-dessus de la ligne des 75 %. */
+    transform: translate(-50%, -29px);
+  }
+  .tagline {
+    margin-bottom: 0;
+  }
+  .foot {
+    display: none;
+  }
+}
 .best {
-  margin-top: 22px;
+  margin: 0 0 22px;
   font-family: var(--type);
   color: var(--amber);
   font-size: 14px;
@@ -72,7 +116,7 @@
   bottom: calc(14px + var(--safe-b));
   right: 20px;
   font-size: 12px;
-  color: rgba(159, 179, 194, 0.6);
+  color: var(--ink-dim);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -144,8 +188,12 @@ h4 {
   transform: translateY(-2px);
 }
 .card:disabled {
-  opacity: 0.45;
+  border-style: dashed;
+  background: rgba(8, 14, 20, 0.7);
   cursor: not-allowed;
+}
+.card:disabled h3 {
+  color: var(--ink-dim);
 }
 .diff-veilleuse h3 {
   color: #f4d9a0;

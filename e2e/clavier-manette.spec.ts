@@ -66,12 +66,18 @@ test('titre au clavier seul : focus d’entrée, flèches, Tab piégé, Entrée,
   await page.goto('/');
   await expect(page.locator('.logo')).toHaveText('Kevgivre');
   await expect.poll(() => focused(page)).toBe('new-game');
-  // « Charger » est grisé sans sauvegarde : les flèches le sautent.
+  // Sous le gros bouton, une rangée de boutons discrets. « Charger » est grisé sans sauvegarde :
+  // les flèches le sautent.
   await page.keyboard.press('ArrowDown');
   expect(await focused(page)).toBe('gallery');
-  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowRight');
   expect(await focused(page)).toBe('settings');
+  await page.keyboard.press('ArrowRight');
+  expect(await focused(page)).toBe('settings');
+  await page.keyboard.press('ArrowUp');
+  expect(await focused(page)).toBe('new-game');
   await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowRight');
   expect(await focused(page)).toBe('settings');
   // Tab boucle dans le menu, sans jamais en sortir.
   for (const want of ['new-game', 'gallery', 'settings', 'new-game']) {
