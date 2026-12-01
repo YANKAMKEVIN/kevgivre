@@ -1,3 +1,4 @@
+import { nextReward, performanceLine, winKicker } from '../sim/praise';
 import type { Rank } from '../sim/rank';
 import type { GameState } from '../sim/types';
 import { hasFlag } from '../sim/world';
@@ -81,6 +82,22 @@ function stats(s: GameState): HTMLElement {
   return h('dl.stats', {}, ...rows.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)]));
 }
 
+/**
+ * Les éléments d'une carte de fin arrivent en file, toutes les 300 ms (`--i`, voir ecrans.css) ;
+ * les boutons arrivent avec la prochaine récompense, en dernier, mais répondent dès le début.
+ */
+function staged(...items: Array<HTMLElement | ''>): HTMLElement[] {
+  const els = items.filter((x): x is HTMLElement => x !== '');
+  els.forEach((el, i) => el.style.setProperty('--i', String(Math.min(i, els.length - 2))));
+  return els;
+}
+
+/** Surtitre qui change d'une partie à l'autre, et phrase qui nomme la performance. */
+const praise = (s: GameState): [HTMLElement, HTMLElement] => [
+  h('div.kicker', { 'data-testid': 'kicker' }, winKicker(s)),
+  h('p.perf', { 'data-testid': 'perf' }, performanceLine(s)),
+];
+
 /** Fin du chapitre I : on peut enchaîner sur la vallée ou revenir au titre (la partie est gardée). */
 export function chapterEndScreen(
   s: GameState,
@@ -90,6 +107,7 @@ export function chapterEndScreen(
   title: () => void,
 ): HTMLElement {
   const t = chapter1Text(good);
+  const [kicker, perf] = praise(s);
   return h(
     'section.screen.ending',
     { 'data-screen': 'chapter-end', 'data-good': good ? '1' : '0' },
@@ -98,17 +116,22 @@ export function chapterEndScreen(
     h(
       'div.ending-box',
       {},
-      h('div.chapter-tag', {}, 'Fin du chapitre I'),
-      h('h2', {}, t.title),
-      ...t.text.map((x) => h('p', {}, x)),
-      stats(s),
-      unlocked ? h('p.unlock', {}, 'Difficulté Blizzard débloquée.') : '',
-      t.hint ? h('p.hint', {}, t.hint) : '',
-      h(
-        'nav.menu',
-        {},
-        button('Chapitre II : la vallée', next, 'primary', 'chapter2'),
-        button('Retour au titre (reprendre plus tard)', title, 'ghost', 'chapter-title'),
+      ...staged(
+        h('div.chapter-tag', {}, 'Fin du chapitre I'),
+        kicker,
+        h('h2', {}, t.title),
+        ...t.text.map((x) => h('p', {}, x)),
+        perf,
+        stats(s),
+        unlocked ? h('p.unlock', {}, 'Difficulté Blizzard débloquée.') : '',
+        t.hint ? h('p.hint', {}, t.hint) : '',
+        h('p.next', { 'data-testid': 'next-reward' }, nextReward(s, { unlocked })),
+        h(
+          'nav.menu',
+          {},
+          button('Chapitre II : la vallée', next, 'primary cta', 'chapter2'),
+          button('Retour au titre (reprendre plus tard)', title, 'ghost', 'chapter-title'),
+        ),
       ),
     ),
   );
@@ -146,6 +169,7 @@ export function chapter2Intro(lucien: boolean, go: () => void): HTMLElement {
 /** Fin finale : texte, rang et statistiques. */
 export function endingScreen(s: GameState, good: boolean, rank: Rank, done: () => void): HTMLElement {
   const t = chapter2Text(s);
+  const [kicker, perf] = praise(s);
   return h(
     'section.screen.ending',
     { 'data-screen': 'ending', 'data-good': good ? '1' : '0' },
@@ -154,13 +178,18 @@ export function endingScreen(s: GameState, good: boolean, rank: Rank, done: () =
     h(
       'div.ending-box',
       {},
-      h('div.chapter-tag', {}, 'Fin'),
-      h('h2', {}, t.title),
-      ...t.text.map((x) => h('p', {}, x)),
-      h('div.rank', { 'data-testid': 'rank' }, h('span.rank-letter', {}, rank.letter), h('span.rank-title', {}, rank.title)),
-      stats(s),
-      t.hint ? h('p.hint', {}, t.hint) : '',
-      button('Retour au titre', done, 'primary', 'ending-done'),
+      ...staged(
+        h('div.chapter-tag', {}, 'Fin'),
+        kicker,
+        h('h2', {}, t.title),
+        ...t.text.map((x) => h('p', {}, x)),
+        perf,
+        h('div.rank', { 'data-testid': 'rank' }, h('span.rank-letter', {}, rank.letter), h('span.rank-title', {}, rank.title)),
+        stats(s),
+        t.hint ? h('p.hint', {}, t.hint) : '',
+        h('p.next', { 'data-testid': 'next-reward' }, nextReward(s, { rank })),
+        button('Retour au titre', done, 'primary cta', 'ending-done'),
+      ),
     ),
   );
 }
