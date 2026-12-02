@@ -134,7 +134,7 @@ test('une sauvegarde corrompue ne casse pas le jeu', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('kevgivre.save', '{corrompu'));
   const errors = watchErrors(page);
   await page.goto('/');
-  await expect(page.getByTestId('new-game')).toBeVisible();
+  await expect(page.getByTestId('play-now')).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -148,8 +148,8 @@ test('stockage bloqué (navigation privée stricte) : le jeu démarre et se joue
   });
   const errors = watchErrors(page);
   await page.goto('/');
-  await page.getByTestId('new-game').click();
-  await page.getByTestId('diff-hiver').click();
+  // Le gros bouton « Jouer » : la partie commence en un toucher, en difficulté Hiver.
+  await page.getByTestId('play-now').click();
   expect(await state(page)).toBe('playing');
   expect(errors).toEqual([]);
 });

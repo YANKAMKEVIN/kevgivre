@@ -8,12 +8,21 @@ import { slotSummary } from './stove';
 /** Écran titre. */
 export function titleScreen(
   p: Profile,
-  a: { cont: (() => void) | null; play: () => void; load: () => void; settings: () => void; gallery: () => void },
+  a: {
+    cont: (() => void) | null;
+    playNow: () => void;
+    play: () => void;
+    load: () => void;
+    settings: () => void;
+    gallery: () => void;
+  },
 ): HTMLElement {
   const menu = h('nav.menu.title-menu');
-  if (a.cont) menu.append(button('Reprendre', a.cont, 'primary', 'continue'));
+  // Un seul gros bouton : reprendre la partie en cours, sinon entrer au sanatorium tout de suite,
+  // en difficulté prévue (Hiver). Le choix de la difficulté reste dans « Nouvelle partie ».
+  menu.append(a.cont ? button('Reprendre', a.cont, 'primary', 'continue') : button('Jouer', a.playNow, 'primary', 'play-now'));
   menu.append(
-    button('Nouvelle partie', a.play, a.cont ? '' : 'primary', 'new-game'),
+    button('Nouvelle partie', a.play, '', 'new-game'),
     button('Charger', a.load, '', 'load', !p.slots.some(Boolean)),
     button('Galerie', a.gallery, 'ghost', 'gallery'),
     button('Paramètres', a.settings, 'ghost', 'settings'),

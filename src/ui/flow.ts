@@ -1,12 +1,16 @@
 import type { Profile, Settings } from '../save/save';
 import type { Game } from '../sim/game';
 import type { Difficulty, GameEvent } from '../sim/types';
+
 import { hasFlag } from '../sim/world';
 import { h } from './dom';
 import { chapter2Intro, chapterEndScreen } from './endings';
 import { docReader } from './inventory';
 import { keypad, organ } from './puzzles';
 import { deathScreen, difficultyScreen, galleryScreen, loadScreen, pauseMenu, settingsScreen, titleScreen } from './screens';
+
+/** Difficulté du « Jouer » de l'accueil : l'expérience prévue. */
+export const DEFAULT_DIFFICULTY: Difficulty = 'hiver';
 
 /** Actions de l'application dont les menus ont besoin. */
 export interface MenuHost {
@@ -21,6 +25,7 @@ export interface MenuHost {
 export function titleMenu(p: Profile, host: MenuHost, cont: (() => void) | null, back: () => void): HTMLElement {
   return titleScreen(p, {
     cont,
+    playNow: () => host.newGame(DEFAULT_DIFFICULTY),
     play: () => host.show(difficultyScreen(p, (d) => host.newGame(d), back)),
     load: () => host.show(loadScreen(p, (i) => host.loadSlot(i), back)),
     settings: () => host.show(settingsScreen(p.settings, (s) => host.changeSettings(s), back)),
