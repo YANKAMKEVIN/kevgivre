@@ -65,7 +65,9 @@ async function tap(page: Page, i: number): Promise<void> {
 test('titre au clavier seul : focus d’entrée, flèches, Tab piégé, Entrée, Échap', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('.logo')).toHaveText('Kevgivre');
-  await expect.poll(() => focused(page)).toBe('new-game');
+  await expect.poll(() => focused(page)).toBe('play-now');
+  await page.keyboard.press('ArrowDown');
+  expect(await focused(page)).toBe('new-game');
   // « Charger » est grisé sans sauvegarde : les flèches le sautent.
   await page.keyboard.press('ArrowDown');
   expect(await focused(page)).toBe('gallery');
@@ -74,7 +76,7 @@ test('titre au clavier seul : focus d’entrée, flèches, Tab piégé, Entrée,
   await page.keyboard.press('ArrowDown');
   expect(await focused(page)).toBe('settings');
   // Tab boucle dans le menu, sans jamais en sortir.
-  for (const want of ['new-game', 'gallery', 'settings', 'new-game']) {
+  for (const want of ['play-now', 'new-game', 'gallery', 'settings', 'play-now']) {
     await page.keyboard.press('Tab');
     expect(await focused(page)).toBe(want);
   }
@@ -86,6 +88,8 @@ test('titre au clavier seul : focus d’entrée, flèches, Tab piégé, Entrée,
   await expect.poll(() => screen(page)).toBe('settings');
   await page.keyboard.press('Escape');
   await expect.poll(() => screen(page)).toBe('title');
+  await expect.poll(() => focused(page)).toBe('play-now');
+  await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await expect.poll(() => screen(page)).toBe('difficulty');
   expect(await focused(page)).toBe('diff-veilleuse');
@@ -116,10 +120,8 @@ test('paramètres au clavier : flèches sur un curseur, Espace sur une case, ré
 
 test('partie au clavier seul : pause piégée, paramètres et retour, sac aux flèches, rien ne fuit en jeu', async ({ page }) => {
   await page.goto('/');
-  await expect.poll(() => focused(page)).toBe('new-game');
-  await page.keyboard.press('Enter');
-  await page.keyboard.press('ArrowRight');
-  expect(await focused(page)).toBe('diff-hiver');
+  // « Jouer » (le gros bouton) entre au sanatorium tout de suite, en difficulté Hiver.
+  await expect.poll(() => focused(page)).toBe('play-now');
   await page.keyboard.press('Enter');
   await expect.poll(() => state(page)).toBe('playing');
   // Plus aucun bouton de menu n'a le focus en pleine partie.
@@ -209,7 +211,9 @@ test('serrure à code et document au clavier : chiffres puis Entrée, Échap ref
 test('manette : titre, difficulté, partie, pause et paramètres à la croix, A et B ; rien ne fuit en jeu', async ({ page }) => {
   await fakePad(page);
   await page.goto('/');
-  await expect.poll(() => focused(page)).toBe('new-game');
+  await expect.poll(() => focused(page)).toBe('play-now');
+  await tap(page, DOWN);
+  expect(await focused(page)).toBe('new-game');
   await tap(page, DOWN);
   expect(await focused(page)).toBe('gallery');
   await tap(page, UP);
@@ -218,6 +222,8 @@ test('manette : titre, difficulté, partie, pause et paramètres à la croix, A 
   await expect.poll(() => screen(page)).toBe('difficulty');
   await tap(page, B);
   await expect.poll(() => screen(page)).toBe('title');
+  await expect.poll(() => focused(page)).toBe('play-now');
+  await tap(page, DOWN);
   await tap(page, A);
   await expect.poll(() => focused(page)).toBe('diff-veilleuse');
   await tap(page, RIGHT);
