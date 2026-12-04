@@ -210,3 +210,64 @@ body.touch-on .prompt {
   text-transform: uppercase;
   color: var(--amber);
 }
+
+/* Fin de chapitre : surtitre qui varie, performance, prochaine récompense ; tout arrive en file,
+   un élément toutes les 300 ms (--i, posé par ui/endings.ts), avec un léger rebond. */
+.kicker {
+  font: 700 clamp(20px, 4.4vw, 26px) / 1.1 var(--type);
+  color: var(--amber);
+  letter-spacing: 0.06em;
+}
+.ending-box .perf {
+  font: 600 17px/1.45 var(--sans);
+  color: var(--frost);
+}
+.ending-box .next {
+  font: 600 15px/1.45 var(--sans);
+  color: var(--ink);
+  border: 1px solid rgba(255, 179, 92, 0.6);
+  background: rgba(11, 20, 32, 0.85);
+  padding: 8px 14px;
+  border-radius: 3px;
+}
+.ending-box > * {
+  animation: entree 0.4s cubic-bezier(0.2, 0.8, 0.3, 1.25) both;
+  animation-delay: calc(var(--i, 0) * 0.3s);
+}
+@keyframes entree {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+}
+
+/* Mort : courte, elle dit pourquoi et la règle à retenir. */
+.death-box .why {
+  font: 600 21px/1.35 var(--serif);
+  color: var(--ink);
+}
+.death-box .rule {
+  font: 600 15px/1.45 var(--sans);
+  color: var(--frost);
+  background: rgba(11, 20, 32, 0.85);
+  border: 1px solid rgba(207, 227, 238, 0.25);
+  padding: 8px 14px;
+  border-radius: 3px;
+  margin: 6px 0 8px;
+}
+.rule-mark {
+  color: var(--amber);
+}
+.death-box .retry-note {
+  font: 400 14px/1.3 var(--sans);
+  color: var(--ink-dim);
+  margin: -2px 0 4px;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ending-box > * {
+    animation-delay: 0s;
+    animation-duration: 0.01s;
+  }
+}

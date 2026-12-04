@@ -1,6 +1,7 @@
 import type { Profile, Settings } from '../save/save';
 import type { Game } from '../sim/game';
-import type { Difficulty, GameEvent } from '../sim/types';
+import { deathCause } from '../sim/praise';
+import type { Difficulty, GameEvent, GameState } from '../sim/types';
 
 import { hasFlag } from '../sim/world';
 import { h } from './dom';
@@ -34,16 +35,13 @@ export function titleMenu(p: Profile, host: MenuHost, cont: (() => void) | null,
   });
 }
 
-/** Écran de mort : réessayer, charger une sauvegarde (s'il y en a) ou revenir au titre. */
-export function deathMenu(
-  p: Profile,
-  host: MenuHost,
-  a: { retry: () => void; title: () => void; self: () => void },
-): HTMLElement {
+/** Écran de mort : ce qui a tué Élise, réessayer, charger une sauvegarde (s'il y en a) ou revenir au titre. */
+export function deathMenu(p: Profile, host: MenuHost, s: GameState, a: { retry: () => void; title: () => void }): HTMLElement {
   const hasSave = p.slots.some(Boolean);
-  return deathScreen({
+  const again = (): void => host.show(deathMenu(p, host, s, a));
+  return deathScreen(deathCause(s), {
     retry: a.retry,
-    load: hasSave ? () => host.show(loadScreen(p, (i) => host.loadSlot(i), a.self)) : null,
+    load: hasSave ? () => host.show(loadScreen(p, (i) => host.loadSlot(i), again)) : null,
     title: a.title,
   });
 }

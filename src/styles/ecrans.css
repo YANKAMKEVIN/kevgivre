@@ -96,8 +96,12 @@ h4 {
   transform: translateY(-2px);
 }
 .card:disabled {
-  opacity: 0.45;
+  border-style: dashed;
+  background: rgba(8, 14, 20, 0.7);
   cursor: not-allowed;
+}
+.card:disabled h3 {
+  color: var(--ink-dim);
 }
 .diff-veilleuse h3 {
   color: #f4d9a0;

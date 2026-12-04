@@ -86,6 +86,11 @@ for (const s of SCREENS) {
       await page.evaluate(() => (document.querySelector('[data-testid=close], [data-testid=doc-back]') as HTMLElement).click());
       await expect.poll(() => page.evaluate(() => window.__kev!.state())).toBe('playing');
     }
+    await page.evaluate(() => window.__kev!.emit({ t: 'death' }));
+    await expect(page.getByTestId('retry')).toBeVisible();
+    await check('mort');
+    await page.getByTestId('retry').click();
+    await expect.poll(() => page.evaluate(() => window.__kev!.state())).toBe('playing');
     await page.evaluate(() => window.__kev!.endChapter());
     await expect(page.getByTestId('chapter2')).toBeVisible();
     await check('fin du chapitre I');

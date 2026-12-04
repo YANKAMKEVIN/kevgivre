@@ -8,7 +8,7 @@
 import { repairState } from '../sim/state';
 import type { Difficulty, GameState } from '../sim/types';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 export const SAVE_KEY = 'kevgivre.save';
 export const BACKUP_KEY = 'kevgivre.save.bak';
 export const SLOT_COUNT = 3;
@@ -43,6 +43,8 @@ export interface Profile {
   best: BestRun | null;
   /** Photographies vues sur l'ensemble des parties (galerie). */
   photos: number[];
+  /** Premiers gestes guidés déjà faits (0 : aucun, 1 : marcher, 2 : marcher puis agir). Voir sim/guide.ts. */
+  guide: number;
   createdAt: number;
 }
 
@@ -67,6 +69,7 @@ export const defaultProfile = (now = 0): Profile => ({
   endings: { good: false, bad: false, valleyGood: false, valleyBad: false },
   best: null,
   photos: [],
+  guide: 0,
   createdAt: now,
 });
 
@@ -113,6 +116,18 @@ export const MIGRATIONS: Record<number, Migration> = {
       suspend: withChapter(old.suspend),
       endings: { valleyGood: false, valleyBad: false, ...endings },
     };
+  },
+  // v3 → v4 : premiers gestes guidés. Un joueur qui a déjà une partie (carnet, partie en veille,
+  // fin vue) sait marcher et agir : la main fantôme ne lui est pas montrée.
+  3: (old) => {
+    const filled = (v: unknown): boolean => !!v && typeof v === 'object';
+    const en = (old.endings && typeof old.endings === 'object' ? old.endings : {}) as Record<string, unknown>;
+    const played =
+      (Array.isArray(old.slots) && old.slots.some(filled)) ||
+      filled(old.suspend) ||
+      filled(old.best) ||
+      Object.values(en).some((x) => x === true);
+    return { ...old, guide: played ? 2 : 0 };
   },
 };
 
@@ -168,6 +183,7 @@ export function sanitize(raw: unknown): Profile {
     photos: Array.isArray(r.photos)
       ? [...new Set(r.photos.filter((x): x is number => Number.isInteger(x) && x >= 1 && x <= 12))]
       : [],
+    guide: Math.round(num(r.guide, 0, 2, 0)),
     createdAt: num(r.createdAt, 0, Number.MAX_SAFE_INTEGER, 0),
   };
 }

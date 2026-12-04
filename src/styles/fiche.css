@@ -98,7 +98,7 @@
   letter-spacing: 0.16em;
   text-transform: uppercase;
   transform: rotate(9deg);
-  opacity: 0.8;
+  opacity: 0.9; /* 4,5:1 au moins sur le papier (e2e/grille.spec.ts) */
   mix-blend-mode: multiply;
   pointer-events: none;
   animation: tamponne 0.3s 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
