@@ -82,8 +82,9 @@ test('titre au clavier seul : focus d’entrée, flèches, Tab piégé, Entrée,
   }
   await page.keyboard.press('Shift+Tab');
   expect(await focused(page)).toBe('settings');
-  // Le focus se voit (contour ambré).
-  await expect(page.getByTestId('settings')).toHaveCSS('border-top-color', 'rgb(255, 179, 92)');
+  // Le focus se voit : sur la fiche, la ligne est cernée au stylo bleu.
+  await expect(page.getByTestId('settings')).toHaveCSS('outline-color', 'rgb(39, 69, 122)');
+  await expect(page.getByTestId('settings')).toHaveCSS('outline-style', 'solid');
   await page.keyboard.press('Enter');
   await expect.poll(() => screen(page)).toBe('settings');
   await page.keyboard.press('Escape');

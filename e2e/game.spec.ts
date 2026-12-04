@@ -240,3 +240,24 @@ test('changement d’écran ou de zoom : le canevas suit la nouvelle densité de
   expect(await state(page)).toBe('playing');
   expect(errors).toEqual([]);
 });
+
+test("titre : la fiche d'admission porte le menu (cases, tampon, annotations)", async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.fiche .logo')).toHaveText('Kevgivre');
+  await expect(page.getByTestId('tampon')).toHaveText('Admise');
+  // Première visite : « Entrer » est la case cochée, « Charger » est grisé et annoté.
+  await expect(page.getByTestId('play-now')).toHaveClass(/primary/);
+  await expect(page.getByTestId('play-now')).toContainText('Entrer');
+  await expect(page.getByTestId('load')).toBeDisabled();
+  await expect(page.getByTestId('load')).toContainText('aucun carnet');
+  await expect(page.getByTestId('gallery')).toContainText('0 cliché sur 12');
+  // La fiche tient dans l'écran, sans défilement horizontal.
+  const box = await page.locator('.fiche').boundingBox();
+  const vw = page.viewportSize()!.width;
+  expect(box!.x).toBeGreaterThanOrEqual(0);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(vw);
+  // Les écrans de dossier gardent le papier : texte à l'encre sur fond clair.
+  await page.getByTestId('new-game').click();
+  const fond = await page.locator('.sheet-box').evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(fond).toBe('rgb(217, 219, 204)');
+});

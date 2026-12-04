@@ -7,7 +7,8 @@ import { h } from './dom';
 import { chapter2Intro, chapterEndScreen } from './endings';
 import { docReader } from './inventory';
 import { keypad, organ } from './puzzles';
-import { deathScreen, difficultyScreen, galleryScreen, loadScreen, pauseMenu, settingsScreen, titleScreen } from './screens';
+import { deathScreen, difficultyScreen, galleryScreen, loadScreen, pauseMenu, settingsScreen } from './screens';
+import { titleScreen } from './titre';
 
 /** Difficulté du « Jouer » de l'accueil : l'expérience prévue. */
 export const DEFAULT_DIFFICULTY: Difficulty = 'hiver';

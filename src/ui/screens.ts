@@ -2,58 +2,8 @@ import { PHOTOS } from '../data/photos';
 import type { Profile, Settings } from '../save/save';
 import { DIFFICULTIES } from '../sim/difficulty';
 import type { Difficulty } from '../sim/types';
-import { art, button, formatClock, h } from './dom';
+import { art, button, h } from './dom';
 import { slotSummary } from './stove';
-
-/** Écran titre. */
-export function titleScreen(
-  p: Profile,
-  a: {
-    cont: (() => void) | null;
-    playNow: () => void;
-    play: () => void;
-    load: () => void;
-    settings: () => void;
-    gallery: () => void;
-  },
-): HTMLElement {
-  const menu = h('nav.menu.title-menu');
-  // Un seul gros bouton : reprendre la partie en cours, sinon entrer au sanatorium tout de suite,
-  // en difficulté prévue (Hiver). Le choix de la difficulté reste dans « Nouvelle partie ».
-  menu.append(a.cont ? button('Reprendre', a.cont, 'primary', 'continue') : button('Jouer', a.playNow, 'primary', 'play-now'));
-  menu.append(
-    button('Nouvelle partie', a.play, '', 'new-game'),
-    button('Charger', a.load, '', 'load', !p.slots.some(Boolean)),
-    button('Galerie', a.gallery, 'ghost', 'gallery'),
-    button('Paramètres', a.settings, 'ghost', 'settings'),
-  );
-  const best = p.best
-    ? h(
-        'div.best',
-        {},
-        `Meilleure fin : rang ${p.best.rank} en ${formatClock(p.best.time)} (${DIFFICULTIES[p.best.difficulty].label})`,
-      )
-    : '';
-  return h(
-    'section.screen.title',
-    { 'data-screen': 'title' },
-    art('titre', 'bg-art'),
-    h('div.title-veil'),
-    h(
-      'div.title-box',
-      {},
-      h('h1.logo', {}, 'Kevgivre'),
-      h(
-        'p.tagline',
-        {},
-        'Sanatorium du Mont Vaurel, hiver 1958. Une lanterne, quelques allumettes, et votre frère quelque part sous la glace.',
-      ),
-      menu,
-      best,
-    ),
-    h('div.foot', {}, 'Survival horror original · clavier, manette ou tactile'),
-  );
-}
 
 /** Choix de la difficulté. */
 export function difficultyScreen(p: Profile, pick: (d: Difficulty) => void, back: () => void): HTMLElement {
