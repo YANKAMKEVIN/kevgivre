@@ -55,7 +55,8 @@ function lowContrast(page: Page): Promise<string[]> {
       }
       let fg = parse(getComputedStyle(el).color);
       // Encre tamponnée (mix-blend-mode: multiply) : la couleur vue est le produit de l'encre et du papier.
-      if (chain.some((e) => getComputedStyle(e).mixBlendMode === 'multiply')) fg = [fg[0]! * bg[0]! / 255, fg[1]! * bg[1]! / 255, fg[2]! * bg[2]! / 255, fg[3]!];
+      if (chain.some((e) => getComputedStyle(e).mixBlendMode === 'multiply'))
+        fg = [(fg[0]! * bg[0]!) / 255, (fg[1]! * bg[1]!) / 255, (fg[2]! * bg[2]!) / 255, fg[3]!];
       const [a, b] = [lum(over([fg[0]!, fg[1]!, fg[2]!, fg[3]! * op], bg)), lum(bg)];
       const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
       if (ratio < 4.5) bad.push(`« ${el.textContent!.trim().slice(0, 24)} » ${ratio.toFixed(2)}:1`);
@@ -91,10 +92,7 @@ const centre = async (page: Page, sel: string): Promise<{ x: number; y: number }
   return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
 };
 
-test('grille : fiche d’admission, un toucher, gestes guidés en moins de 10 s, mort expliquée', async ({
-  page,
-  context,
-}) => {
+test('grille : fiche d’admission, un toucher, gestes guidés en moins de 10 s, mort expliquée', async ({ page, context }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   const t0 = Date.now();
@@ -108,7 +106,9 @@ test('grille : fiche d’admission, un toucher, gestes guidés en moins de 10 s,
   await expect(cta).toContainText('Entrer');
   const b = (await cta.boundingBox())!;
   const at = (b.y + b.height / 2) / H;
-  console.log(`accueil : « Entrer » ${Math.round(b.width)} × ${Math.round(b.height)} px à ${(at * 100).toFixed(1)} % de la hauteur`);
+  console.log(
+    `accueil : « Entrer » ${Math.round(b.width)} × ${Math.round(b.height)} px à ${(at * 100).toFixed(1)} % de la hauteur`,
+  );
   expect(b.width, 'largeur du bouton principal').toBeGreaterThanOrEqual(240);
   expect(b.height, 'hauteur du bouton principal').toBeGreaterThanOrEqual(52);
   expect(await page.locator('.screen-layer .btn.primary').count(), 'une seule couleur d’action').toBe(1);
