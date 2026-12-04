@@ -1,0 +1,280 @@
+/* Kevgivre — écran titre : la fiche d'admission du sanatorium. Le menu est le formulaire lui-même
+   (une case à cocher par action), tapé à la machine, tamponné, et le givre gagne les bords de l'écran.
+   Ordre de chargement : src/main.ts. */
+.screen.title {
+  justify-content: flex-start;
+}
+.title .title-veil {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(5, 9, 14, 0.86) 0%, rgba(5, 9, 14, 0.5) 46%, rgba(5, 9, 14, 0.08) 100%),
+    radial-gradient(ellipse at 30% 55%, rgba(255, 179, 92, 0.16), transparent 55%);
+}
+
+.fiche {
+  position: relative;
+  flex: none;
+  width: min(420px, calc(100% - 32px));
+  margin: calc(20px + var(--safe-t)) clamp(16px, 7vw, 96px) calc(28px + var(--safe-b));
+  padding: 18px 20px 20px;
+  color: var(--encre);
+  font-family: var(--type);
+  /* Réglure du papier : une ligne tous les 26 px, calée sous l'en-tête. */
+  background:
+    linear-gradient(105deg, rgba(255, 179, 92, 0.14), transparent 55%),
+    repeating-linear-gradient(0deg, transparent 0 25px, rgba(28, 37, 48, 0.1) 25px 26px), var(--fiche);
+  box-shadow:
+    0 18px 44px rgba(0, 0, 0, 0.65),
+    0 1px 0 rgba(255, 255, 255, 0.5) inset;
+  transform: rotate(-1.2deg);
+  animation: pose 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.1) backwards;
+}
+@keyframes pose {
+  from {
+    opacity: 0;
+    transform: rotate(-4deg) translateY(18px);
+  }
+}
+.fiche-tete {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--encre);
+  font: 800 13px/1.1 var(--affiche);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.title .logo {
+  display: block;
+  margin: 16px 0 6px;
+  padding: 0;
+  font: 400 clamp(40px, 13vw, 54px) / 1 var(--type);
+  letter-spacing: 0.01em;
+  color: var(--encre);
+}
+/* Frappe inégale d'une vieille machine : certaines lettres descendent, d'autres manquent d'encre. */
+.logo i {
+  font-style: normal;
+  display: inline-block;
+}
+.logo i:nth-child(3n) {
+  transform: translateY(2px);
+}
+.logo i:nth-child(4n + 1) {
+  transform: translateY(-1px);
+  opacity: 0.8;
+}
+.fiche-champs {
+  position: relative;
+}
+.fiche-ligne {
+  margin: 0;
+  font-size: 14px;
+  line-height: 26px;
+  display: flex;
+  gap: 8px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.fiche-ligne.champ u {
+  flex: 1;
+  text-decoration: none;
+  border-bottom: 1px dotted var(--encre);
+  color: var(--stylo);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tampon {
+  position: absolute;
+  right: -4px;
+  top: 24px;
+  padding: 4px 10px 3px;
+  border: 3px double var(--tampon);
+  color: var(--tampon);
+  font: 800 17px/1 var(--affiche);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  transform: rotate(9deg);
+  opacity: 0.8;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+  animation: tamponne 0.3s 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+}
+@keyframes tamponne {
+  from {
+    opacity: 0;
+    transform: rotate(9deg) scale(1.9);
+  }
+}
+
+/* Les cases à cocher : chaque action du menu est une ligne du formulaire. */
+.title-menu {
+  margin-top: 12px;
+  gap: 0;
+  min-width: 0;
+}
+.title .btn.case {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+  padding: 0 4px;
+  border: 0;
+  border-bottom: 1px dotted rgba(28, 37, 48, 0.4);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--encre);
+  font: 400 17px/1.1 var(--type);
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.title .btn.case::before {
+  content: '';
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--encre);
+}
+.title .btn.case.primary {
+  font-size: 23px;
+  min-height: 54px;
+}
+/* La croix au stylo bleu : déjà tracée sur l'action principale, elle se trace au survol et au focus. */
+.title .btn.case.primary::before,
+.title .btn.case:hover:not(:disabled)::before,
+.title .btn.case:focus-visible::before,
+.nav-visible .title .btn.case:focus::before {
+  background:
+    linear-gradient(45deg, transparent 42%, var(--stylo) 42% 58%, transparent 58%),
+    linear-gradient(-45deg, transparent 42%, var(--stylo) 42% 58%, transparent 58%);
+}
+.title .btn.case:hover:not(:disabled),
+.title .btn.case:focus-visible,
+.nav-visible .title .btn.case:focus {
+  background: rgba(39, 69, 122, 0.1);
+  border-color: var(--stylo);
+  outline: 2px solid var(--stylo);
+  outline-offset: 1px;
+}
+.title .btn.case:active:not(:disabled) {
+  transform: translateX(2px);
+}
+.title .btn.case small {
+  margin-left: auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  color: var(--encre-pale);
+}
+.title .best {
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--stylo);
+}
+
+/* Le givre gagne les quatre coins et « respire ». */
+.title-frost {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 0 0, rgba(226, 240, 250, 0.6), transparent 32%),
+    radial-gradient(ellipse at 100% 100%, rgba(226, 240, 250, 0.62), transparent 32%),
+    radial-gradient(ellipse at 100% 0, rgba(226, 240, 250, 0.34), transparent 24%),
+    radial-gradient(ellipse at 0 100%, rgba(226, 240, 250, 0.4), transparent 28%);
+  animation: souffle 7s ease-in-out infinite;
+}
+@keyframes souffle {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* Le relevé du thermomètre remplace la ligne de crédit. */
+.title .foot {
+  position: absolute;
+  right: calc(22px + env(safe-area-inset-right, 0px));
+  bottom: calc(16px + var(--safe-b));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  color: var(--frost);
+  text-shadow: 0 1px 8px #000;
+  pointer-events: none;
+}
+.title .foot b {
+  font: 800 34px/1 var(--affiche);
+  letter-spacing: 0.02em;
+}
+.title .foot span {
+  font: 400 12px/1 var(--type);
+  letter-spacing: 0.08em;
+}
+
+/* Téléphone debout : la fiche au centre, le thermomètre seulement s'il reste de la place dessous. */
+@media (max-width: 620px) {
+  .screen.title {
+    justify-content: center;
+  }
+  .fiche {
+    margin-inline: 16px;
+  }
+}
+@media (max-width: 620px) and (max-height: 700px) {
+  .title .foot {
+    display: none;
+  }
+}
+/* Téléphone couché : la fiche s'élargit et passe sur deux colonnes, identité à gauche, cases à droite. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .fiche {
+    width: min(640px, calc(100% - 32px));
+    margin-block: calc(10px + var(--safe-t)) calc(10px + var(--safe-b));
+    padding: 12px 18px 12px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 22px;
+    align-content: start;
+  }
+  .fiche-tete {
+    grid-column: 1 / -1;
+  }
+  .title .logo {
+    margin-top: 12px;
+    font-size: clamp(34px, 6.4vw, 46px);
+  }
+  .title-menu {
+    grid-column: 2;
+    grid-row: 2 / span 3;
+    margin-top: 4px;
+  }
+  .title .btn.case.primary {
+    min-height: 46px;
+    font-size: 20px;
+  }
+  .title .best {
+    grid-column: 1;
+  }
+  .title .foot b {
+    font-size: 26px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fiche,
+  .tampon,
+  .title-frost {
+    animation: none;
+  }
+}
+.title.calme :is(.fiche, .tampon, .title-frost),
+.title.calme .bg-art img {
+  animation: none;
+}
