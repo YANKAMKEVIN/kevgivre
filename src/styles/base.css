@@ -1,4 +1,5 @@
-/* Kevgivre — direction artistique : givre bleu, papier jauni, une seule chaleur (l'ambre de la lanterne). */
+/* Kevgivre — direction artistique : le dossier médical de 1958. Papier administratif tapé à la machine,
+   encre de stylo bleue, tampon rouge, givre qui gagne les bords, et une seule chaleur : l'ambre de la lanterne. */
 :root {
   --void: #05090e;
   --night: #0b1420;
@@ -12,6 +13,13 @@
   --blood: #9a2230;
   --paper: #ece3cc;
   --paper-ink: #2d241a;
+  --fiche: #d9dbcc;
+  --fiche-clair: #eceee2;
+  --encre: #1c2530;
+  --encre-pale: #4a5560;
+  --stylo: #27457a;
+  --tampon: #a32d22;
+  --affiche: 'Big Shoulders Display', 'Arial Narrow', sans-serif;
   --ok: #8fd0a0;
   --warn: #f0c060;
   --bad: #ff6a5a;

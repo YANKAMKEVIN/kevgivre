@@ -3,55 +3,8 @@ import type { Profile, Settings } from '../save/save';
 import { DIFFICULTIES } from '../sim/difficulty';
 import { DEATH_REASONS, type DeathCause } from '../sim/praise';
 import type { Difficulty } from '../sim/types';
-import { art, button, formatClock, h } from './dom';
+import { art, button, h } from './dom';
 import { slotSummary } from './stove';
-
-/**
- * Écran titre : un seul gros bouton d'action sous le pouce (« Jouer », « Nouvelle partie » ou
- * « Reprendre »), le reste en boutons discrets.
- */
-export function titleScreen(
-  p: Profile,
-  a: { cont: (() => void) | null; play: () => void; load: () => void; settings: () => void; gallery: () => void },
-): HTMLElement {
-  const saved = p.slots.some(Boolean);
-  const cta = a.cont
-    ? button('Reprendre', a.cont, 'primary cta', 'continue')
-    : button(saved ? 'Nouvelle partie' : 'Jouer', a.play, 'primary cta', 'new-game');
-  const more = h('nav.title-more', { 'aria-label': 'Autres choix' });
-  if (a.cont) more.append(button('Nouvelle partie', a.play, 'ghost', 'new-game'));
-  more.append(
-    button('Charger', a.load, 'ghost', 'load', !saved),
-    button('Galerie', a.gallery, 'ghost', 'gallery'),
-    button('Paramètres', a.settings, 'ghost', 'settings'),
-  );
-  const best = p.best
-    ? h(
-        'div.best',
-        {},
-        `Meilleure fin : rang ${p.best.rank} en ${formatClock(p.best.time)} (${DIFFICULTIES[p.best.difficulty].label})`,
-      )
-    : '';
-  return h(
-    'section.screen.title',
-    { 'data-screen': 'title' },
-    art('titre', 'bg-art'),
-    h('div.title-veil'),
-    h(
-      'div.title-box',
-      {},
-      h('h1.logo', {}, 'Kevgivre'),
-      h(
-        'p.tagline',
-        {},
-        'Sanatorium du Mont Vaurel, hiver 1958. Une lanterne, quelques allumettes, et votre frère quelque part sous la glace.',
-      ),
-      best,
-      h('div.title-actions', {}, cta, more),
-    ),
-    h('div.foot', {}, 'Survival horror original · clavier, manette ou tactile'),
-  );
-}
 
 /** Choix de la difficulté. */
 export function difficultyScreen(p: Profile, pick: (d: Difficulty) => void, back: () => void): HTMLElement {

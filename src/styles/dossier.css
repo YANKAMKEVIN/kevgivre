@@ -1,0 +1,145 @@
+/* Kevgivre — écrans de dossier (difficulté, chargement, paramètres, galerie) : des feuilles du même
+   dossier médical que la fiche d'admission. Ne concerne que les écrans pleins : les mêmes contenus
+   affichés dans un panneau de pause gardent l'habillage sombre des panneaux.
+   Ordre de chargement : src/main.ts. */
+.screen-layer > .sheet .sheet-box {
+  color: var(--encre);
+  font-family: var(--type);
+  background: linear-gradient(105deg, rgba(255, 179, 92, 0.1), transparent 50%), var(--fiche);
+  border: 0;
+  border-top: 10px solid var(--encre);
+  color-scheme: light;
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.7);
+  padding-top: 20px;
+}
+.screen-layer > .sheet .sheet-box h2 {
+  font: 400 28px/1.1 var(--type);
+  color: var(--encre);
+  padding-bottom: 10px;
+  border-bottom: 2px solid var(--encre);
+}
+.screen-layer > .sheet h4 {
+  font: 800 14px/1 var(--affiche);
+  letter-spacing: 0.16em;
+  color: var(--encre);
+}
+
+/* Boutons : tapés, cernés à l'encre. */
+.screen-layer > .sheet .btn {
+  min-height: 46px;
+  font: 400 16px/1.2 var(--type);
+  letter-spacing: 0;
+  color: var(--encre);
+  background: none;
+  border: 1.5px solid var(--encre);
+  border-radius: 0;
+  box-shadow: none;
+}
+.screen-layer > .sheet .btn.ghost {
+  border-style: dotted;
+}
+.screen-layer > .sheet .btn:hover:not(:disabled),
+.screen-layer > .sheet .btn:focus-visible,
+.nav-visible .screen-layer > .sheet .btn:focus {
+  background: rgba(39, 69, 122, 0.1);
+  border-color: var(--stylo);
+  outline: 2px solid var(--stylo);
+  outline-offset: 1px;
+}
+
+/* Difficulté : trois fiches cartonnées à cocher. */
+.screen-layer > .sheet .card {
+  position: relative;
+  color: var(--encre);
+  font-family: var(--type);
+  background: var(--fiche-clair);
+  border: 1.5px solid var(--encre);
+  border-radius: 0;
+  padding: 16px 16px 16px 44px;
+}
+.screen-layer > .sheet .card::before {
+  content: '';
+  position: absolute;
+  left: 16px;
+  top: 18px;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--encre);
+}
+.screen-layer > .sheet .card:hover:not(:disabled)::before,
+.screen-layer > .sheet .card:focus-visible::before,
+.nav-visible .screen-layer > .sheet .card:focus::before {
+  background:
+    linear-gradient(45deg, transparent 42%, var(--stylo) 42% 58%, transparent 58%),
+    linear-gradient(-45deg, transparent 42%, var(--stylo) 42% 58%, transparent 58%);
+}
+.screen-layer > .sheet .card h3 {
+  font: 400 22px/1 var(--type);
+  color: var(--encre);
+}
+.screen-layer > .sheet .card p {
+  color: var(--encre-pale);
+  font-family: var(--sans);
+}
+.screen-layer > .sheet .card:hover:not(:disabled) {
+  border-color: var(--stylo);
+}
+.screen-layer > .sheet .card:is(:focus-visible, .nav-visible :focus),
+.screen-layer > .sheet input:is(:focus-visible, .nav-visible :focus) {
+  outline-color: var(--stylo);
+}
+/* La couleur de chaque nuit devient un trait de crayon sous son nom. */
+.screen-layer > .sheet .card h3 {
+  display: inline-block;
+  padding-bottom: 4px;
+  border-bottom: 3px solid var(--ice);
+}
+.screen-layer > .sheet .diff-veilleuse h3 {
+  border-color: var(--amber-deep);
+}
+.screen-layer > .sheet .diff-blizzard h3 {
+  border-color: var(--stylo);
+}
+
+/* Paramètres. */
+.screen-layer > .sheet .row {
+  min-height: 44px;
+  border-bottom: 1px dotted rgba(28, 37, 48, 0.4);
+}
+.screen-layer > .sheet input[type='range'],
+.screen-layer > .sheet input[type='checkbox'] {
+  accent-color: var(--stylo);
+}
+.screen-layer > .sheet .controls-help p,
+.screen-layer > .sheet .hint {
+  color: var(--encre-pale);
+  font-family: var(--sans);
+}
+
+/* Galerie : des tirages glissés dans le dossier. */
+.screen-layer > .sheet .g-item {
+  background: var(--fiche-clair);
+  border: 1px solid rgba(28, 37, 48, 0.3);
+  padding: 6px 6px 0;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
+}
+.screen-layer > .sheet .g-item:nth-child(odd) {
+  transform: rotate(-0.6deg);
+}
+.screen-layer > .sheet .g-item:nth-child(3n) {
+  transform: rotate(0.8deg);
+}
+.screen-layer > .sheet .g-item figcaption {
+  padding: 8px 4px 10px;
+  color: var(--encre);
+}
+.screen-layer > .sheet .g-item figcaption span {
+  color: var(--encre-pale);
+  font-family: var(--sans);
+}
+.screen-layer > .sheet .g-item.locked .g-art {
+  background: repeating-linear-gradient(45deg, #c6c8ba 0 8px, #cfd1c3 8px 16px);
+}
+.screen-layer > .sheet .g-item.locked figcaption {
+  color: var(--encre-pale);
+}

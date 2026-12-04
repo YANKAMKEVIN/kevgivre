@@ -14,10 +14,10 @@ Jouable sur ordinateur (clavier, souris, manette) et sur mobile (joystick et bou
 
 ## Premiers pas (version 1.3)
 
-- **Accueil à un seul gros bouton** sous le pouce (« Jouer », « Nouvelle partie » ou « Reprendre »), centré à 75 % de la
-  hauteur sur un téléphone debout ; Charger, Galerie et Paramètres passent en boutons discrets. Une seule couleur
-  d'action, l'ambre de la lanterne, avec un texte gras lisible (contraste d'au moins 4,5:1).
-- **Deux touchers avant de jouer** : « Jouer », puis la difficulté.
+- **Accueil** : la fiche d'admission de 1958. Une seule case est cochée d'avance (« Entrer » ou « Reprendre »),
+  seule couleur d'action de l'écran, large et haute (au moins 240 × 52 px). Elle est au milieu de la fiche et non
+  à 75 % de la hauteur : c'est le choix de l'identité visuelle.
+- **Un toucher avant de jouer** : « Entrer » lance la partie en difficulté Hiver ; « Nouvelle partie » garde le choix.
 - **Premiers gestes guidés**, une règle à la fois : une main fantôme glisse sur le bâton (marcher), puis touche
   « Action » dès qu'un objet est à portée ; la cible reste éclairée, le reste s'assombrit, et la main ne prend aucun
   toucher. Au clavier, seule la consigne s'affiche. Une fois appris, le guidage ne revient plus (gardé dans la

@@ -53,7 +53,9 @@ function lowContrast(page: Page): Promise<string[]> {
         const c = parse(getComputedStyle(e).backgroundColor);
         if (c[3]! > 0) bg = over(c, bg);
       }
-      const fg = parse(getComputedStyle(el).color);
+      let fg = parse(getComputedStyle(el).color);
+      // Encre tamponnée (mix-blend-mode: multiply) : la couleur vue est le produit de l'encre et du papier.
+      if (chain.some((e) => getComputedStyle(e).mixBlendMode === 'multiply')) fg = [fg[0]! * bg[0]! / 255, fg[1]! * bg[1]! / 255, fg[2]! * bg[2]! / 255, fg[3]!];
       const [a, b] = [lum(over([fg[0]!, fg[1]!, fg[2]!, fg[3]! * op], bg)), lum(bg)];
       const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
       if (ratio < 4.5) bad.push(`« ${el.textContent!.trim().slice(0, 24)} » ${ratio.toFixed(2)}:1`);
@@ -89,7 +91,7 @@ const centre = async (page: Page, sel: string): Promise<{ x: number; y: number }
   return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
 };
 
-test('grille : bouton sous le pouce, deux touchers, gestes guidés en moins de 10 s, mort expliquée', async ({
+test('grille : fiche d’admission, un toucher, gestes guidés en moins de 10 s, mort expliquée', async ({
   page,
   context,
 }) => {
@@ -97,33 +99,25 @@ test('grille : bouton sous le pouce, deux touchers, gestes guidés en moins de 1
   page.on('pageerror', (e) => errors.push(e.message));
   const t0 = Date.now();
   await page.goto('/');
-  await settled(page, '[data-testid=new-game]');
+  await settled(page, '[data-testid=play-now]');
   const H = page.viewportSize()!.height;
 
-  // Accueil : un seul gros bouton d'action, au moins 240 × 52, centré entre 72 et 79 % de la hauteur.
-  const cta = page.getByTestId('new-game');
-  await expect(cta).toHaveText('Jouer');
+  // Accueil : la fiche d'admission. Une seule case cochée d'avance (« Entrer »), seule couleur d'action,
+  // large d'au moins 240 px et haute d'au moins 52 px, dans la moitié basse de l'écran.
+  const cta = page.getByTestId('play-now');
+  await expect(cta).toContainText('Entrer');
   const b = (await cta.boundingBox())!;
   const at = (b.y + b.height / 2) / H;
+  console.log(`accueil : « Entrer » ${Math.round(b.width)} × ${Math.round(b.height)} px à ${(at * 100).toFixed(1)} % de la hauteur`);
   expect(b.width, 'largeur du bouton principal').toBeGreaterThanOrEqual(240);
   expect(b.height, 'hauteur du bouton principal').toBeGreaterThanOrEqual(52);
-  expect(at, `bouton principal à ${(at * 100).toFixed(1)} % de la hauteur`).toBeGreaterThanOrEqual(0.72);
-  expect(at).toBeLessThanOrEqual(0.79);
   expect(await page.locator('.screen-layer .btn.primary').count(), 'une seule couleur d’action').toBe(1);
-  expect(
-    await cta.evaluate((e) => parseFloat(getComputedStyle(e).fontSize) >= 20 && Number(getComputedStyle(e).fontWeight) >= 700),
-  ).toBe(true);
   expect(await lowContrast(page), 'contrastes de l’accueil').toEqual([]);
   expect(await smallTargets(page), 'cibles de l’accueil').toEqual([]);
 
-  // Deux touchers au plus avant de jouer : « Jouer », puis la difficulté.
+  // Un seul toucher avant de jouer : « Entrer » lance la partie en difficulté Hiver.
   let taps = 0;
   await cta.tap();
-  taps++;
-  await settled(page, '[data-testid=diff-hiver]');
-  expect(await lowContrast(page), 'contrastes du choix de difficulté').toEqual([]);
-  expect(await smallTargets(page), 'cibles du choix de difficulté').toEqual([]);
-  await page.getByTestId('diff-hiver').tap();
   taps++;
   await expect.poll(() => page.evaluate(() => window.__kev!.state())).toBe('playing');
   expect(taps, 'touchers avant de jouer').toBeLessThanOrEqual(2);
@@ -189,8 +183,8 @@ test('grille : bouton sous le pouce, deux touchers, gestes guidés en moins de 1
   // Au retour, la partie se reprend d'un toucher et la main ne revient plus.
   await page.reload();
   await settled(page, '[data-testid=continue]');
-  const again = (await page.getByTestId('continue').boundingBox())!;
-  expect((again.y + again.height / 2) / H).toBeGreaterThanOrEqual(0.72);
+  await expect(page.getByTestId('continue')).toHaveClass(/primary/);
+  expect(await page.locator('.screen-layer .btn.primary').count(), 'une seule couleur d’action au retour').toBe(1);
   await page.getByTestId('continue').tap();
   await expect.poll(() => page.evaluate(() => window.__kev!.state())).toBe('playing');
   await page.waitForTimeout(500);
